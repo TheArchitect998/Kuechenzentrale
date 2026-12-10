@@ -9,7 +9,9 @@ description = "Self-hosted recipe and weekly meal planner"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "alembic>=1.15,<2.0",
     "fastapi>=0.115,<1.0",
+    "sqlalchemy>=2.0.40,<3.0",
     "uvicorn>=0.34,<1.0",
 ]
 

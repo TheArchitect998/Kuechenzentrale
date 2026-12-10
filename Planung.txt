@@ -400,12 +400,12 @@ Etappe 0: Fundament
 Ergebnis: Leere Anwendung kann auf amd64 und ARM64 gebaut werden.
 
 Etappe 1: Rezeptverwaltung
-- Datenbankmodell und Migrationen
-- Rezept-CRUD-API
-- Zutaten- und Schrittspeicherung
-- Rezeptliste, Suche, Detailansicht und Editor
-- Tests für API und grundlegende Formulare
-Ergebnis: Rezepte können angelegt, geöffnet, geändert und gelöscht werden.
+- [x] Datenbankmodell und Migrationen
+- [x] Rezept-CRUD-API
+- [x] Zutaten- und Schrittspeicherung
+- [x] Rezeptliste, Suche, Detailansicht und Editor
+- [x] Tests für API und grundlegende Formulare
+Ergebnis [x]: Rezepte können angelegt, geöffnet, geändert und gelöscht werden.
 
 Etappe 2: Wochenplan
 - Planeinträge und Wochenlogik

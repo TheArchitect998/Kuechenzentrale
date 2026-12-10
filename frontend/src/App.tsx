@@ -1,7 +1,10 @@
 import { NavLink, Route, Routes } from "react-router-dom";
+import RecipeDetailPage from "./features/recipes/RecipeDetailPage";
+import RecipeEditorPage from "./features/recipes/RecipeEditorPage";
+import RecipeListPage from "./features/recipes/RecipeListPage";
 
 const sections = [
-  { path: "/", label: "Rezepte", icon: "R" },
+  { path: "/rezepte", label: "Rezepte", icon: "R" },
   { path: "/wochenplan", label: "Wochenplan", icon: "W" },
   { path: "/einkauf", label: "Einkauf", icon: "E" },
 ];
@@ -24,7 +27,6 @@ function App() {
             <NavLink
               key={section.path}
               to={section.path}
-              end={section.path === "/"}
               className={({ isActive }) =>
                 isActive ? "nav-link active" : "nav-link"
               }
@@ -98,9 +100,12 @@ function App() {
               </section>
             }
           />
+          <Route path="/rezepte" element={<RecipeListPage />} />
+          <Route path="/rezepte/neu" element={<RecipeEditorPage />} />
+          <Route path="/rezepte/:recipeId" element={<RecipeDetailPage />} />
           <Route
-            path="/rezepte"
-            element={<ComingSoon title="Deine Rezepte" />}
+            path="/rezepte/:recipeId/bearbeiten"
+            element={<RecipeEditorPage />}
           />
           <Route
             path="/wochenplan"

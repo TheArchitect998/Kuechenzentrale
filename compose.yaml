@@ -5,6 +5,8 @@ services:
       dockerfile: docker/Dockerfile
     image: rezeptplaner:local
     restart: unless-stopped
+    environment:
+      DATABASE_URL: sqlite:////app/data/app.db
     ports:
       - "${APP_PORT:-8080}:8080"
     volumes:

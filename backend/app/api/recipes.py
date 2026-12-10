@@ -1,0 +1,239 @@
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm.exc import StaleDataError
+
+from app.db.session import get_db
+from app.models import Category, Ingredient, Recipe, RecipeIngredient, Tag
+from app.schemas.recipe import (
+    IngredientOption,
+    NameOption,
+    NamePage,
+    RecipeCreate,
+    RecipeDetail,
+    RecipeIngredientOutput,
+    RecipePage,
+    RecipeSummary,
+    RecipeUpdate,
+)
+from app.services.recipes import normalize_name, set_recipe_fields
+
+router = APIRouter(prefix="/api", tags=["recipes"])
+
+
+def recipe_options():
+    return (
+        selectinload(Recipe.ingredients).selectinload(RecipeIngredient.ingredient),
+        selectinload(Recipe.steps),
+        selectinload(Recipe.categories),
+        selectinload(Recipe.tags),
+    )
+
+
+def to_summary(recipe: Recipe) -> RecipeSummary:
+    return RecipeSummary(
+        id=recipe.id,
+        title=recipe.title,
+        description=recipe.description,
+        base_servings=recipe.base_servings,
+        preparation_minutes=recipe.preparation_minutes,
+        cooking_minutes=recipe.cooking_minutes,
+        categories=[category.name for category in recipe.categories],
+        tags=[tag.name for tag in recipe.tags],
+        ingredient_names=[item.ingredient.name for item in recipe.ingredients],
+        version=recipe.version,
+        updated_at=recipe.updated_at,
+    )
+
+
+def to_detail(recipe: Recipe) -> RecipeDetail:
+    summary = to_summary(recipe)
+    return RecipeDetail(
+        **summary.model_dump(),
+        source_url=recipe.source_url,
+        ingredients=[
+            RecipeIngredientOutput(
+                name=item.ingredient.name,
+                amount=item.amount,
+                amount_text=item.amount_text,
+                unit=item.unit,
+                note=item.note,
+                position=item.position,
+            )
+            for item in recipe.ingredients
+        ],
+        steps=[step.instruction for step in recipe.steps],
+        created_at=recipe.created_at,
+    )
+
+
+def get_recipe(db: Session, recipe_id: int) -> Recipe:
+    recipe = db.scalar(select(Recipe).options(*recipe_options()).where(Recipe.id == recipe_id))
+    if recipe is None:
+        raise HTTPException(status_code=404, detail="Rezept nicht gefunden")
+    return recipe
+
+
+def save_or_conflict(db: Session) -> None:
+    try:
+        db.commit()
+    except StaleDataError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409, detail="Das Rezept wurde gleichzeitig geändert. Bitte neu laden."
+        ) from exc
+    except IntegrityError as exc:
+        db.rollback()
+        if "UNIQUE constraint failed" in str(exc.orig):
+            raise HTTPException(
+                status_code=409,
+                detail="Ein Zutaten-, Kategorie- oder Tagname wurde gleichzeitig gespeichert.",
+            ) from exc
+        raise
+
+
+@router.get("/recipes", response_model=RecipePage)
+def list_recipes(
+    search: str | None = Query(default=None, max_length=200),
+    category: str | None = Query(default=None, max_length=100),
+    tag: str | None = Query(default=None, max_length=100),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=24, ge=1, le=100),
+    db: Session = Depends(get_db),
+) -> RecipePage:
+    statement = select(Recipe)
+    count_statement = select(func.count(func.distinct(Recipe.id)))
+
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        statement = statement.outerjoin(Recipe.ingredients).outerjoin(RecipeIngredient.ingredient)
+        count_statement = count_statement.outerjoin(Recipe.ingredients).outerjoin(
+            RecipeIngredient.ingredient
+        )
+        match = or_(Recipe.title.ilike(pattern), Ingredient.name.ilike(pattern))
+        statement = statement.where(match)
+        count_statement = count_statement.where(match)
+
+    if category and category.strip():
+        normalized = normalize_name(category)
+        statement = statement.where(Recipe.categories.any(Category.normalized_name == normalized))
+        count_statement = count_statement.where(
+            Recipe.categories.any(Category.normalized_name == normalized)
+        )
+
+    if tag and tag.strip():
+        normalized = normalize_name(tag)
+        statement = statement.where(Recipe.tags.any(Tag.normalized_name == normalized))
+        count_statement = count_statement.where(Recipe.tags.any(Tag.normalized_name == normalized))
+
+    total = db.scalar(count_statement) or 0
+    recipes = db.scalars(
+        statement.distinct()
+        .options(*recipe_options())
+        .order_by(Recipe.updated_at.desc(), Recipe.id.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    ).all()
+    return RecipePage(
+        items=[to_summary(recipe) for recipe in recipes],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.post("/recipes", response_model=RecipeDetail, status_code=status.HTTP_201_CREATED)
+def create_recipe(data: RecipeCreate, db: Session = Depends(get_db)) -> RecipeDetail:
+    recipe = Recipe(title=data.title, base_servings=data.base_servings)
+    set_recipe_fields(db, recipe, data)
+    db.add(recipe)
+    save_or_conflict(db)
+    db.refresh(recipe)
+    return to_detail(recipe)
+
+
+@router.get("/recipes/{recipe_id}", response_model=RecipeDetail)
+def read_recipe(recipe_id: int, db: Session = Depends(get_db)) -> RecipeDetail:
+    return to_detail(get_recipe(db, recipe_id))
+
+
+@router.put("/recipes/{recipe_id}", response_model=RecipeDetail)
+def update_recipe(
+    recipe_id: int, data: RecipeUpdate, db: Session = Depends(get_db)
+) -> RecipeDetail:
+    recipe = get_recipe(db, recipe_id)
+    if data.version != recipe.version:
+        raise HTTPException(
+            status_code=409, detail="Das Rezept wurde zwischenzeitlich geändert. Bitte neu laden."
+        )
+
+    set_recipe_fields(db, recipe, data)
+    save_or_conflict(db)
+    db.refresh(recipe)
+    return to_detail(get_recipe(db, recipe.id))
+
+
+@router.delete("/recipes/{recipe_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_recipe(recipe_id: int, db: Session = Depends(get_db)) -> Response:
+    recipe = get_recipe(db, recipe_id)
+    db.delete(recipe)
+    save_or_conflict(db)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def list_named_records(
+    db: Session, model: type[Category] | type[Tag], page: int, page_size: int
+) -> NamePage:
+    records = db.scalars(
+        select(model).order_by(model.name).offset((page - 1) * page_size).limit(page_size)
+    ).all()
+    total = db.scalar(select(func.count()).select_from(model)) or 0
+    return NamePage(
+        items=[NameOption(id=record.id, name=record.name) for record in records],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.get("/ingredients", response_model=NamePage)
+def list_ingredients(
+    search: str | None = Query(default=None, max_length=200),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=100, ge=1, le=200),
+    db: Session = Depends(get_db),
+) -> NamePage:
+    statement = select(Ingredient)
+    count_statement = select(func.count(Ingredient.id))
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        statement = statement.where(Ingredient.name.ilike(pattern))
+        count_statement = count_statement.where(Ingredient.name.ilike(pattern))
+    ingredients = db.scalars(
+        statement.order_by(Ingredient.name).offset((page - 1) * page_size).limit(page_size)
+    ).all()
+    return NamePage(
+        items=[IngredientOption(id=item.id, name=item.name) for item in ingredients],
+        total=db.scalar(count_statement) or 0,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.get("/categories", response_model=NamePage)
+def list_categories(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=100, ge=1, le=200),
+    db: Session = Depends(get_db),
+) -> NamePage:
+    return list_named_records(db, Category, page, page_size)
+
+
+@router.get("/tags", response_model=NamePage)
+def list_tags(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=100, ge=1, le=200),
+    db: Session = Depends(get_db),
+) -> NamePage:
+    return list_named_records(db, Tag, page, page_size)

@@ -4,8 +4,12 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.api.recipes import router as recipes_router
+
 app = FastAPI(title="Rezeptplaner", version="0.1.0")
 static_dir = Path(__file__).parent / "static"
+
+app.include_router(recipes_router)
 
 if (static_dir / "assets").is_dir():
     app.mount("/assets", StaticFiles(directory=static_dir / "assets"), name="assets")

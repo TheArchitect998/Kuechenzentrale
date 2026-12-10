@@ -32,6 +32,7 @@ cd frontend
 npm ci
 npm run lint
 npm run format:check
+npm test
 npm run build
 ```
 
@@ -45,11 +46,12 @@ ruff format --check .
 pytest
 ```
 
-Das Backend stellt `GET /api/health` bereit und liefert in dieser ersten
-Grundstufe auch die gebaute Frontend-Anwendung aus. Docker Buildx baut beide
-Plattformen mit `docker buildx build --platform linux/amd64,linux/arm64 -f
-docker/Dockerfile .`. In CI werden beide Plattformen bei jedem Push und Pull
-Request gebaut.
+Das Backend stellt `GET /api/health` und Rezeptendpunkte unter `/api/recipes`
+bereit. Die Datenbankmigrationen laufen beim Containerstart automatisch.
+Docker Buildx baut beide Plattformen mit `docker buildx build --platform
+linux/amd64,linux/arm64 -f docker/Dockerfile .`. In CI werden beide Plattformen
+bei jedem Push und Pull Request gebaut.
 
-Die eigentliche Rezeptverwaltung, Wochenplanung und Einkaufslistenberechnung
-folgen in den nächsten Umsetzungsetappen.
+Rezepte lassen sich suchen, ansehen, anlegen, bearbeiten und löschen. Die
+Wochenplanung und Einkaufslistenberechnung folgen in den nächsten
+Umsetzungsetappen.
