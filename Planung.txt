@@ -97,7 +97,7 @@ Rezepte:
 
 Wochenplan:
 - Wochenansicht mit Montag bis Sonntag
-- Je Tag mindestens die Mahlzeiten Frühstück, Mittagessen, Abendessen
+- Je Tag mindestens die Mahlzeiten Frühstück, Mittagessen, Abendessen (man kann auch mahlzeiten leer lassen)
 - Rezept einem Eintrag zuweisen
 - Geplante Personenzahl speichern
 - Eintrag bearbeiten, entfernen oder an einen anderen Tag verschieben
@@ -113,6 +113,7 @@ Wocheneinkauf:
 - Zutaten abhaken
 - Manuelle zusätzliche Einkaufspositionen erlauben
 - Eine funktionierende responsive Darstellung für Smartphone und Tablet
+- Einkaufsliste möglichkeit bieten, nur für gewählte tage einkauf zu berechnen, nicht strikt ganze woche
 
 Technik:
 - Persistente Speicherung in einem Docker-Volume
@@ -571,5 +572,6 @@ Version 1 gilt als fertig, wenn:
 4. Etappe 0 und anschließend Etappe 1 umsetzen und testen.
 5. Nach Etappe 1 die Bedienung auf Smartphone und Tablet mit echten Beispieldaten
    prüfen, bevor Wochenplan und Einkaufsliste gebaut werden.
-6. Das System früh auf dem Raspberry Pi testen, damit ARM64-Probleme nicht erst
+6. Testumgebung auf Docker Desktop amd64 nutzen um Tests durchzuführen, danach erst arm64
+7. Das System früh auf dem Raspberry Pi testen, damit ARM64-Probleme nicht erst
    am Ende auftauchen.
