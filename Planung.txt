@@ -392,12 +392,12 @@ modelle, API-Schemata und Frontend-Modelle bleiben klar voneinander getrennt.
 ------------------------
 
 Etappe 0: Fundament
-- Repositorystruktur und Entwicklungsumgebung
-- Docker- und Docker-Compose-Grundgerüst
-- Backend startet und liefert /api/health
-- Frontend startet und zeigt die Navigation
-- CI prüft Backendtests, Frontend-Build, Linting und Formatierung
-Ergebnis: Leere Anwendung kann auf amd64 und ARM64 gebaut werden.
+- [x] Repositorystruktur und Entwicklungsumgebung
+- [x] Docker- und Docker-Compose-Grundgerüst
+- [x] Backend startet und liefert /api/health
+- [x] Frontend startet und zeigt die Navigation
+- [x] CI prüft Backendtests, Frontend-Build, Linting und Formatierung
+Ergebnis [x]: Leere Anwendung kann auf amd64 und ARM64 gebaut werden.
 
 Etappe 1: Rezeptverwaltung
 - [x] Datenbankmodell und Migrationen
@@ -417,12 +417,12 @@ Etappe 2: Wochenplan
 Ergebnis [x]: Eine vollständige Woche kann geplant werden.
 
 Etappe 3: Wocheneinkauf
-- Zusammenfassungsservice
-- Einheitenumrechnung
-- Einkaufskategorien
-- Abhak- und manuelle Eingabefunktionen
-- Tests für Addition, Umrechnung und uneindeutige Einheiten
-Ergebnis: Der Wochenplan erzeugt eine nutzbare Einkaufsliste.
+- [x] Zusammenfassungsservice
+- [x] Einheitenumrechnung
+- [x] Einkaufskategorien
+- [x] Abhak- und manuelle Eingabefunktionen
+- [x] Tests für Addition, Umrechnung und uneindeutige Einheiten
+Ergebnis [x]: Der Wochenplan erzeugt eine nutzbare Einkaufsliste.
 
 Etappe 4: Betrieb und Härtung
 - ARM64-Build und Test auf Raspberry Pi

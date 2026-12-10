@@ -3,6 +3,7 @@ import RecipeDetailPage from "./features/recipes/RecipeDetailPage";
 import RecipeEditorPage from "./features/recipes/RecipeEditorPage";
 import RecipeListPage from "./features/recipes/RecipeListPage";
 import MealPlanPage from "./features/planning/MealPlanPage";
+import ShoppingListPage from "./features/shopping/ShoppingListPage";
 
 const sections = [
   { path: "/rezepte", label: "Rezepte", icon: "R" },
@@ -110,10 +111,7 @@ function App() {
             element={<RecipeEditorPage />}
           />
           <Route path="/wochenplan" element={<MealPlanPage />} />
-          <Route
-            path="/einkauf"
-            element={<ComingSoon title="Deine Einkaufsliste" />}
-          />
+          <Route path="/einkauf" element={<ShoppingListPage />} />
           <Route
             path="*"
             element={<ComingSoon title="Seite nicht gefunden" />}

@@ -57,5 +57,9 @@ Rezepte lassen sich suchen, ansehen, anlegen, bearbeiten und archivieren.
 Archivierte Rezepte können wiederhergestellt werden; bestehende Planeinträge
 bleiben erhalten und werden als archiviert gekennzeichnet. Der Wochenplan
 unterstützt Frühstück, Mittagessen und Abendessen, Wochenwechsel sowie
-Portionsanpassungen mit neu berechneten Zutatenmengen. Die
-Einkaufslistenberechnung folgt in der nächsten Umsetzungsetappe.
+Portionsanpassungen mit neu berechneten Zutatenmengen. Der Wocheneinkauf
+fasst Zutaten samt Mengen aus geplanten Rezepten zusammen, rechnet gängige
+Masse- und Volumeneinheiten um und zeigt die Herkunft der Positionen. Tage
+können gefiltert, Einträge abgehakt oder angepasst und manuelle Positionen
+ergänzt werden. Einkaufskategorien werden automatisch vorgeschlagen und lassen
+sich pro Zutat überschreiben.

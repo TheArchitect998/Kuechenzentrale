@@ -5,6 +5,8 @@ from app.models.entities import (
     Recipe,
     RecipeIngredient,
     RecipeStep,
+    ShoppingItemState,
+    ShoppingWeekSelection,
     Tag,
 )
 
@@ -15,5 +17,7 @@ __all__ = [
     "Recipe",
     "RecipeIngredient",
     "RecipeStep",
+    "ShoppingItemState",
+    "ShoppingWeekSelection",
     "Tag",
 ]

@@ -1,0 +1,254 @@
+from collections.abc import Iterator
+from datetime import date
+from decimal import Decimal
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import sessionmaker
+
+from app.db.base import Base
+from app.db.session import get_db
+from app.main import app
+
+
+@pytest.fixture
+def client(tmp_path) -> Iterator[TestClient]:
+    engine = create_engine(
+        f"sqlite:///{tmp_path / 'shopping.db'}", connect_args={"check_same_thread": False}
+    )
+
+    @event.listens_for(engine, "connect")
+    def enable_foreign_keys(connection, _record) -> None:
+        cursor = connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
+    Base.metadata.create_all(engine)
+    test_session = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+    def override_get_db():
+        db = test_session()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.pop(get_db, None)
+    engine.dispose()
+
+
+def create_recipe(client: TestClient, title: str, ingredients: list[dict]) -> int:
+    response = client.post(
+        "/api/recipes",
+        json={
+            "title": title,
+            "description": None,
+            "source_url": None,
+            "base_servings": 2,
+            "preparation_minutes": None,
+            "cooking_minutes": None,
+            "ingredients": ingredients,
+            "steps": ["Alles vorbereiten."],
+            "categories": [],
+            "tags": [],
+        },
+    )
+    assert response.status_code == 201
+    return response.json()["id"]
+
+
+def plan_recipe(
+    client: TestClient,
+    recipe_id: int,
+    planned_date: str,
+    servings: int = 2,
+) -> None:
+    response = client.post(
+        "/api/meal-plan",
+        json={
+            "recipe_id": recipe_id,
+            "planned_date": planned_date,
+            "meal_type": "dinner",
+            "planned_servings": servings,
+        },
+    )
+    assert response.status_code == 201
+
+
+def test_shopping_list_sums_compatible_units_and_keeps_text_quantities_separate(
+    client: TestClient,
+) -> None:
+    first_recipe = create_recipe(
+        client,
+        "Suppe",
+        [
+            {"name": "Karotten", "amount": "250", "unit": "g"},
+            {"name": "Wasser", "amount": "500", "unit": "ml"},
+            {"name": "Tomaten", "amount": "300", "unit": "g"},
+            {"name": "Tomaten", "amount_text": "1 Dose"},
+        ],
+    )
+    second_recipe = create_recipe(
+        client,
+        "Eintopf",
+        [
+            {"name": "Karotten", "amount": "0.5", "unit": "kg"},
+            {"name": "Wasser", "amount": "1", "unit": "l"},
+            {"name": "Wasser", "amount": "100", "unit": "g"},
+            {"name": "Tomaten", "amount": "200", "unit": "g"},
+        ],
+    )
+    plan_recipe(client, first_recipe, "2026-12-07")
+    plan_recipe(client, second_recipe, "2026-12-08")
+
+    response = client.get("/api/shopping-lists/2026-12-07")
+
+    assert response.status_code == 200
+    items = response.json()["items"]
+    carrots = next(item for item in items if item["name"] == "Karotten")
+    water_items = [item for item in items if item["name"] == "Wasser"]
+    tomato_items = [item for item in items if item["name"] == "Tomaten"]
+    assert carrots["amount"] == "750.000"
+    assert carrots["unit"] == "g"
+    assert carrots["category"] == "Obst & Gemüse"
+    assert len(carrots["sources"]) == 2
+    assert len(water_items) == 2
+    assert sorted((item["amount"], item["unit"]) for item in water_items) == [
+        ("100.000", "g"),
+        ("1500.000", "ml"),
+    ]
+    assert len(tomato_items) == 2
+    assert sorted(item["amount"] or item["amount_text"] for item in tomato_items) == [
+        "1 Dose",
+        "500.000",
+    ]
+
+
+def test_shopping_list_filters_days_and_persists_item_and_manual_state(
+    client: TestClient,
+) -> None:
+    recipe_id = create_recipe(
+        client,
+        "Brot",
+        [{"name": "Mehl", "amount": "400", "unit": "g"}],
+    )
+    plan_recipe(client, recipe_id, "2026-12-07")
+    plan_recipe(client, recipe_id, "2026-12-08")
+
+    filtered = client.get(
+        "/api/shopping-lists/2026-12-07",
+        params=[("dates", "2026-12-07")],
+    )
+    assert filtered.status_code == 200
+    assert filtered.json()["selected_dates"] == ["2026-12-07"]
+    item = filtered.json()["items"][0]
+    assert item["amount"] == "400.000"
+
+    updated = client.put(
+        "/api/shopping-lists/2026-12-07/items",
+        json={"item_key": item["item_key"], "checked": True, "amount_override": "0.4"},
+    )
+    assert updated.status_code == 200
+    assert updated.json()["checked"] is True
+    assert Decimal(updated.json()["amount"]) == Decimal("0.4")
+    item_key = item["item_key"]
+
+    manual = client.post(
+        "/api/shopping-lists/2026-12-07/manual",
+        json={"name": "Küchenrolle", "amount_text": "2 Packungen"},
+    )
+    assert manual.status_code == 201
+    manual_item = manual.json()
+    assert manual_item["manual"] is True
+    assert manual_item["amount_text"] == "2 Packungen"
+    state_id = manual_item["id"].split(":")[1]
+    manual_update = client.put(
+        f"/api/shopping-lists/2026-12-07/manual/{state_id}",
+        json={
+            "name": "Haushaltspapier",
+            "checked": True,
+            "amount_override": "3",
+            "unit_override": "Rollen",
+            "category_override": "Vorrat",
+        },
+    )
+    assert manual_update.status_code == 200
+    assert manual_update.json()["name"] == "Haushaltspapier"
+    assert manual_update.json()["checked"] is True
+    assert manual_update.json()["amount"] == "3"
+    assert manual_update.json()["unit"] == "Rollen"
+
+    reloaded = client.get("/api/shopping-lists/2026-12-07").json()["items"]
+    assert next(entry for entry in reloaded if entry["item_key"] == item_key)["checked"]
+    persisted_manual = next(item for item in reloaded if item["manual"])
+    deleted = client.delete(f"/api/shopping-lists/2026-12-07/manual/{state_id}")
+    assert deleted.status_code == 204
+    assert all(
+        entry["id"] != manual_item["id"]
+        for entry in client.get("/api/shopping-lists/2026-12-07").json()["items"]
+    )
+    assert persisted_manual["name"] == "Haushaltspapier"
+
+
+def test_shopping_list_rejects_non_monday_and_dates_outside_week(client: TestClient) -> None:
+    assert client.get("/api/shopping-lists/2026-12-08").status_code == 422
+    outside_week = client.get(
+        "/api/shopping-lists/2026-12-07",
+        params=[("dates", date(2026, 12, 14).isoformat())],
+    )
+    assert outside_week.status_code == 422
+
+
+def test_weekday_selection_is_saved_and_restored(client: TestClient) -> None:
+    initial = client.get("/api/shopping-lists/2026-12-07").json()
+    assert len(initial["selected_dates"]) == 7
+
+    updated = client.put(
+        "/api/shopping-lists/2026-12-07/selection",
+        json={"selected_dates": ["2026-12-08", "2026-12-07"]},
+    )
+    assert updated.status_code == 200
+    assert updated.json() == ["2026-12-07", "2026-12-08"]
+
+    restored = client.get("/api/shopping-lists/2026-12-07")
+    assert restored.status_code == 200
+    assert restored.json()["selected_dates"] == ["2026-12-07", "2026-12-08"]
+
+    invalid = client.put(
+        "/api/shopping-lists/2026-12-07/selection",
+        json={"selected_dates": ["2026-12-14"]},
+    )
+    assert invalid.status_code == 422
+    assert (
+        client.put(
+            "/api/shopping-lists/2026-12-07/selection",
+            json={"selected_dates": []},
+        ).status_code
+        == 422
+    )
+
+
+def test_category_override_is_persisted_and_category_is_validated(client: TestClient) -> None:
+    recipe_id = create_recipe(
+        client,
+        "Salat",
+        [{"name": "Mehl", "amount": "100", "unit": "g"}],
+    )
+    plan_recipe(client, recipe_id, "2026-12-07")
+    item = client.get("/api/shopping-lists/2026-12-07").json()["items"][0]
+
+    invalid = client.put(
+        "/api/shopping-lists/2026-12-07/items",
+        json={"item_key": item["item_key"], "category_override": "Ungültig"},
+    )
+    assert invalid.status_code == 422
+    updated = client.put(
+        "/api/shopping-lists/2026-12-07/items",
+        json={"item_key": item["item_key"], "category_override": "Kühlung"},
+    )
+    assert updated.status_code == 200
+    assert updated.json()["category"] == "Kühlung"

@@ -2,6 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
     Column,
@@ -14,6 +15,7 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -107,6 +109,7 @@ class Ingredient(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     normalized_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    shopping_category_override: Mapped[str | None] = mapped_column(String(100))
     recipe_ingredients: Mapped[list["RecipeIngredient"]] = relationship(back_populates="ingredient")
 
 
@@ -161,3 +164,40 @@ class Tag(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     normalized_name: Mapped[str] = mapped_column(String(100), nullable=False)
     recipes: Mapped[list[Recipe]] = relationship(secondary=recipe_tags, back_populates="tags")
+
+
+class ShoppingItemState(Base):
+    __tablename__ = "shopping_item_states"
+    __table_args__ = (
+        UniqueConstraint("week_start", "item_key", name="uq_shopping_item_week_key"),
+        CheckConstraint(
+            "(manual = 1 AND manual_name IS NOT NULL AND ingredient_id IS NULL) OR "
+            "(manual = 0 AND manual_name IS NULL AND ingredient_id IS NOT NULL)",
+            name="ck_shopping_item_state_source",
+        ),
+        Index("ix_shopping_item_states_week_start", "week_start"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    week_start: Mapped[date] = mapped_column(Date, nullable=False)
+    item_key: Mapped[str] = mapped_column(String(300), nullable=False)
+    ingredient_id: Mapped[int | None] = mapped_column(
+        ForeignKey("ingredients.id", ondelete="CASCADE")
+    )
+    manual_name: Mapped[str | None] = mapped_column(String(200))
+    manual: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    checked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    amount_override: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    amount_text_override: Mapped[str | None] = mapped_column(String(100))
+    unit_override: Mapped[str | None] = mapped_column(String(40))
+    category_override: Mapped[str | None] = mapped_column(String(100))
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    ingredient: Mapped[Ingredient | None] = relationship()
+
+
+class ShoppingWeekSelection(Base):
+    __tablename__ = "shopping_week_selections"
+
+    week_start: Mapped[date] = mapped_column(Date, primary_key=True)
+    selected_dates: Mapped[list[str]] = mapped_column(JSON, nullable=False)
