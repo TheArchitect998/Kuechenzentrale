@@ -15,6 +15,47 @@ export class ApiError extends Error {
   }
 }
 
+export async function apiErrorFromResponse(
+  response: Response,
+  fallback: string,
+): Promise<ApiError> {
+  const rawBody = await response.text();
+  if (rawBody) {
+    try {
+      const body: unknown = JSON.parse(rawBody);
+      if (typeof body === "object" && body !== null && "detail" in body) {
+        const detail = body.detail;
+        if (typeof detail === "string" && detail) {
+          return new ApiError(detail, response.status);
+        }
+        if (Array.isArray(detail)) {
+          const messages = detail
+            .map((item: unknown) =>
+              typeof item === "object" &&
+              item !== null &&
+              "msg" in item &&
+              typeof item.msg === "string"
+                ? item.msg
+                : "",
+            )
+            .filter(Boolean);
+          if (messages.length > 0) {
+            return new ApiError(messages.join("; "), response.status);
+          }
+        }
+      }
+    } catch (cause) {
+      if (!(cause instanceof SyntaxError)) {
+        throw cause;
+      }
+    }
+  }
+  return new ApiError(
+    `${fallback} (HTTP ${response.status}).`,
+    response.status,
+  );
+}
+
 interface NamePage {
   items: { id: number; name: string }[];
 }
@@ -28,16 +69,9 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   const response = await fetch(`/api${path}`, { ...init, headers });
   if (!response.ok) {
-    const body = (await response.json()) as { detail?: unknown };
-    const detail = Array.isArray(body.detail)
-      ? body.detail
-          .map((item: { msg?: string }) => item.msg)
-          .filter(Boolean)
-          .join("; ")
-      : body.detail;
-    throw new ApiError(
-      typeof detail === "string" ? detail : "Die Anfrage ist fehlgeschlagen.",
-      response.status,
+    throw await apiErrorFromResponse(
+      response,
+      "Die Anfrage ist fehlgeschlagen.",
     );
   }
   return (await response.json()) as T;
@@ -109,12 +143,9 @@ export async function archiveRecipe(
     method: "DELETE",
   });
   if (!response.ok) {
-    const body = (await response.json()) as { detail?: unknown };
-    throw new ApiError(
-      typeof body.detail === "string"
-        ? body.detail
-        : "Das Rezept konnte nicht archiviert werden.",
-      response.status,
+    throw await apiErrorFromResponse(
+      response,
+      "Das Rezept konnte nicht archiviert werden.",
     );
   }
 }

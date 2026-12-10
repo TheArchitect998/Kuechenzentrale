@@ -425,19 +425,52 @@ Etappe 3: Wocheneinkauf
 Ergebnis [x]: Der Wochenplan erzeugt eine nutzbare Einkaufsliste.
 
 Etappe 4: Betrieb und Härtung
-- ARM64-Build und Test auf Raspberry Pi
-- Persistentes Volume und automatische Datenbankmigration
-- Backup- und Wiederherstellungsskript
-- Verbesserte Fehlermeldungen
-- Responsive- und Barrierefreiheitstest
-- Installations- und Updateanleitung
-Ergebnis: Die Software ist für den regelmäßigen Einsatz bereit.
+- [ ] ARM64-Build und Test auf Raspberry Pi (Emulation getestet; Gerätetest offen)
+- [x] Persistentes Volume und automatische Datenbankmigration
+- [x] Backup- und Wiederherstellungsskript
+- [x] Verbesserte Fehlermeldungen
+- [x] Responsive- und Barrierefreiheitstest
+- [x] Installations- und Updateanleitung
+- [x] Konfliktärmerer Host-Port 8180 als Compose-Standard
+Ergebnis: Offen bis ARM64-Start und Kernabläufe auf echter Raspberry-Pi-Hardware bestätigt sind.
 
 Etappe 5: Komfortfunktionen
 - Bilder, Favoriten und Wochenvorlagen
 - Import/Export und Druckansichten
 - Optional PWA und Offline-Einkaufsliste
 - Optional Login, falls Zugriff außerhalb des privaten Netzes benötigt wird
+
+Etappe 6: Bedienbarer Restore
+- Restore auslösen können, während der App-Dienst zunächst läuft
+- Vorab-Sicherung erstellen, Dienst kontrolliert stoppen, Restore validieren und Dienst wieder starten
+- Fehlerpfad mit Rollback und anschließender Health-Prüfung absichern
+- Kurze Wartungsunterbrechung klar anzeigen; unterbrechungsfreier Restore ist ein separates Ziel
+
+Etappe 7: Plattform- und Client-Architektur
+- Zielarchitektur Server plus installierbare Clients festlegen
+- Frameworkentscheidung anhand der Roadmap treffen: UI-Wiederverwendung oder vollständig eigenständige App-Oberfläche
+- Serveradresse konfigurieren, Verbindung und API-Version prüfen
+- LAN-Zugriff, Authentifizierung und verschlüsselte Verbindungen vor Zugriff außerhalb des Hosts klären
+
+Etappe 8: Desktop-Clients
+- Windows- und Linux-Apps jeweils in zwei Modi bereitstellen: Standalone oder Client
+- Standalone enthält Backend und eigene Datenbank; kein Docker oder Server erforderlich
+- Client verbindet sich mit einem gewählten Rezeptplaner-Server und hält keine konkurrierende Datenbank
+- Linux-Clients für Linux Mint und Fedora paketieren und auf beiden Distributionen testen
+- Standalone-Datenbanken in beschreibbaren Benutzer-Datenverzeichnissen speichern
+- Windows- und Linux-Updates, Signierung und Fehlerberichte definieren
+- Microsoft-Store-Paket als nachgelagerten Release-Kanal prüfen
+
+Etappe 9: Android-Client
+- Smartphones und Tablets erhalten ausschließlich den Client-Modus
+- Android-App verbindet sich mit dem Rezeptplaner-Server im Heimnetz
+- Serverauswahl, Verbindungsstatus und mobile Bedienung umsetzen
+- Paket signieren und auf mehreren Android-Geräten testen
+
+Etappe 10: iOS-Client (optional)
+- Smartphones und Tablets erhalten ausschließlich den Client-Modus
+- Aufwand, Apple-Entwicklungsumgebung und App-Store-Veröffentlichung prüfen
+- Erst nach validiertem Android- und Desktop-Client umsetzen
 
 
 12. Tests
@@ -479,7 +512,7 @@ Der bevorzugte Aufbau ist ein Docker-Compose-Dienst mit:
 - einem Web-/Backend-Container
 - optional separatem Frontend-Build während der Erstellung
 - einem persistenten Datenvolume
-- einer konfigurierbaren Portweiterleitung, zum Beispiel 8080:8080
+- einer konfigurierbaren Portweiterleitung, standardmäßig 8180:8080
 - einer Healthcheck-Anweisung
 
 Produktionsdaten:
@@ -492,7 +525,7 @@ Beispiel für den Betrieb:
 2. docker compose pull
 3. docker compose up -d
 4. Status mit docker compose ps prüfen
-5. Im Browser http://raspberrypi:8080 aufrufen
+5. Im Browser http://raspberrypi:8180 aufrufen
 
 Für verlässliche ARM64-Images:
 - Im Buildprozess Docker Buildx verwenden

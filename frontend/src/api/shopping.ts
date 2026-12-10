@@ -1,4 +1,4 @@
-import { ApiError, request } from "./recipes";
+import { apiErrorFromResponse, request } from "./recipes";
 import type {
   ManualShoppingItemCreate,
   ManualShoppingItemUpdate,
@@ -64,12 +64,9 @@ export async function deleteManualShoppingItem(
     { method: "DELETE" },
   );
   if (!response.ok) {
-    const body = (await response.json()) as { detail?: unknown };
-    throw new ApiError(
-      typeof body.detail === "string"
-        ? body.detail
-        : "Der manuelle Einkaufseintrag konnte nicht entfernt werden.",
-      response.status,
+    throw await apiErrorFromResponse(
+      response,
+      "Der manuelle Einkaufseintrag konnte nicht entfernt werden.",
     );
   }
 }

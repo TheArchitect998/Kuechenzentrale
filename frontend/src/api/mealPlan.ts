@@ -1,4 +1,4 @@
-import { ApiError, request } from "./recipes";
+import { apiErrorFromResponse, request } from "./recipes";
 import type {
   MealPlanEntry,
   MealPlanEntryInput,
@@ -35,12 +35,9 @@ export function updateMealPlanEntry(
 export async function deleteMealPlanEntry(id: number): Promise<void> {
   const response = await fetch(`/api/meal-plan/${id}`, { method: "DELETE" });
   if (!response.ok) {
-    const body = (await response.json()) as { detail?: unknown };
-    throw new ApiError(
-      typeof body.detail === "string"
-        ? body.detail
-        : "Der Planeintrag konnte nicht entfernt werden.",
-      response.status,
+    throw await apiErrorFromResponse(
+      response,
+      "Der Planeintrag konnte nicht entfernt werden.",
     );
   }
 }

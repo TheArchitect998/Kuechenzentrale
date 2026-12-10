@@ -5,16 +5,23 @@ Selbst gehosteter Rezept- und Wochenplaner. Das Projekt ist auf Docker unter
 
 ## Mit Docker Compose starten
 
-Voraussetzung: Docker mit Docker Compose v2.
+Voraussetzung: Docker Engine oder Docker Desktop mit Docker Compose v2.
 
 ```sh
 docker compose up --build -d
 ```
 
-Danach ist die Anwendung unter <http://localhost:8080> erreichbar. Für einen
-anderen Port eine `.env`-Datei auf Basis von `.env.example` anlegen und
-`APP_PORT` setzen. Das benannte Volume `recipe_data` ist für persistente
-Anwendungsdaten vorgesehen.
+Danach ist die Anwendung unter <http://localhost:8180> erreichbar. Der Host-
+Port 8180 ist der Standard; der Container verwendet intern weiterhin Port
+8080. Für einen anderen Host-Port eine `.env`-Datei auf Basis von `.env.example`
+anlegen und `APP_PORT` setzen. Das benannte Volume `recipe_data` ist für
+persistente Anwendungsdaten vorgesehen.
+
+Eine vollständige Installations-, Update- und Datenbank-Backup-Anleitung,
+einschließlich Raspberry-Pi-Betrieb, steht in
+[docs/installation.md](docs/installation.md).
+Die längerfristige Roadmap für automatisierte Wiederherstellung sowie
+Desktop- und Mobil-Clients steht in [Roadmap.md](Roadmap.md).
 
 Status prüfen:
 
@@ -48,7 +55,8 @@ pytest
 
 Das Backend stellt `GET /api/health`, Rezeptendpunkte unter `/api/recipes` und
 Wochenplanendpunkte unter `/api/meal-plan` bereit. Die Datenbankmigrationen
-laufen beim Containerstart automatisch.
+laufen beim Containerstart automatisch. Der Health-Endpunkt prüft auch die
+Datenbankverbindung und antwortet bei einem Datenbankfehler mit HTTP 503.
 Docker Buildx baut beide Plattformen mit `docker buildx build --platform
 linux/amd64,linux/arm64 -f docker/Dockerfile .`. In CI werden beide Plattformen
 bei jedem Push und Pull Request gebaut.

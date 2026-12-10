@@ -41,6 +41,7 @@ a {
 
 .brand {
   display: flex;
+  min-height: 44px;
   align-items: center;
   gap: 12px;
   padding: 0 8px;
@@ -684,6 +685,7 @@ h1 {
 }
 
 .form-field input,
+.form-field select,
 .form-field textarea {
   width: 100%;
   min-height: 44px;
@@ -1105,7 +1107,7 @@ h1 {
 }
 
 .text-button {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 6px;
   border: 0;
   background: transparent;
@@ -1193,7 +1195,7 @@ h1 {
 }
 
 .add-meal-button {
-  min-height: 39px;
+  min-height: 44px;
   padding: 6px;
   border: 1px dashed #d9e0d4;
   border-radius: 8px;
@@ -1529,12 +1531,14 @@ h1 {
 
 .shopping-day-buttons {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
   gap: 8px;
+  overflow-x: auto;
 }
 
 .shopping-day {
   display: grid;
+  min-width: 44px;
   min-height: 58px;
   justify-items: center;
   align-content: center;
@@ -1575,8 +1579,8 @@ h1 {
 }
 
 .shopping-filters button {
-  min-height: 36px;
-  padding: 0 11px;
+  min-height: 44px;
+  padding: 0 14px;
   border: 0;
   border-radius: 7px;
   background: transparent;
@@ -1720,7 +1724,7 @@ h1 {
 
 .shopping-item-editors input,
 .shopping-category-select select {
-  min-height: 40px;
+  min-height: 44px;
   padding: 7px 9px;
   border: 1px solid #dfe4da;
   border-radius: 7px;
@@ -1761,7 +1765,7 @@ h1 {
 
 .shopping-sources summary {
   width: fit-content;
-  min-height: 30px;
+  min-height: 44px;
   padding-top: 5px;
   color: #55744d;
   cursor: pointer;
@@ -1788,8 +1792,8 @@ h1 {
 
 .shopping-remove {
   display: grid;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   grid-area: remove;
   place-items: center;
   border: 0;
@@ -1835,6 +1839,7 @@ h1 {
 
   .shopping-page-heading {
     align-items: flex-start;
+    flex-wrap: wrap;
   }
 
   .shopping-progress {
@@ -1870,7 +1875,7 @@ h1 {
   }
 
   .shopping-category-select select {
-    min-height: 40px;
+    min-height: 44px;
   }
 
   .shopping-remove {
