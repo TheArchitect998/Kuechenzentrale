@@ -1,4 +1,6 @@
 from collections.abc import Iterator
+from datetime import date
+from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
@@ -8,6 +10,7 @@ from sqlalchemy.orm import sessionmaker
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
+from app.services.meal_planning import scale_amount, week_bounds
 
 
 @pytest.fixture
@@ -96,7 +99,13 @@ def test_recipe_can_be_created_listed_searched_updated_and_deleted(client: TestC
 
     assert client.get(f"/api/recipes/{recipe_id}").status_code == 200
     assert client.delete(f"/api/recipes/{recipe_id}").status_code == 204
-    assert client.get(f"/api/recipes/{recipe_id}").status_code == 404
+    archived = client.get(f"/api/recipes/{recipe_id}").json()
+    assert archived["is_archived"] is True
+    assert client.get("/api/recipes").json()["total"] == 0
+    assert client.get("/api/recipes", params={"archived": True}).json()["total"] == 1
+    restored = client.post(f"/api/recipes/{recipe_id}/restore")
+    assert restored.status_code == 200
+    assert restored.json()["is_archived"] is False
 
 
 def test_recipe_validation_rejects_invalid_servings_and_ambiguous_amount(
@@ -123,3 +132,94 @@ def test_stale_recipe_version_returns_conflict(client: TestClient) -> None:
 
     assert first_update.status_code == 200
     assert stale_update.status_code == 409
+
+
+def test_week_bounds_and_portion_scaling() -> None:
+    start, end = week_bounds(date(2026, 12, 10))
+
+    assert start == date(2026, 12, 7)
+    assert end == date(2026, 12, 13)
+    assert scale_amount(Decimal("2"), 1, 3) == Decimal("0.667")
+
+
+def test_meal_plan_crud_scales_ingredients_and_switches_weeks(client: TestClient) -> None:
+    recipe = client.post("/api/recipes", json=recipe_data()).json()
+    entry_data = {
+        "recipe_id": recipe["id"],
+        "planned_date": "2026-12-09",
+        "meal_type": "dinner",
+        "planned_servings": 2,
+        "notes": "  Mit Brot servieren  ",
+    }
+
+    created = client.post("/api/meal-plan", json=entry_data)
+    assert created.status_code == 201
+    entry = created.json()
+    assert entry["recipe_title"] == "Gemüsesuppe"
+    assert entry["planned_servings"] == 2
+    assert entry["notes"] == "Mit Brot servieren"
+    assert entry["ingredients"][0]["amount"] == "125.250"
+
+    this_week = client.get("/api/meal-plan", params={"week_start": "2026-12-07"})
+    assert this_week.status_code == 200
+    assert this_week.json()["week_end"] == "2026-12-13"
+    assert len(this_week.json()["entries"]) == 1
+    next_week = client.get("/api/meal-plan", params={"week_start": "2026-12-14"})
+    assert next_week.json()["entries"] == []
+
+    entry_data.update(
+        planned_date="2026-12-10",
+        planned_servings=3,
+        notes=None,
+    )
+    updated = client.put(f"/api/meal-plan/{entry['id']}", json=entry_data)
+    assert updated.status_code == 200
+    assert updated.json()["ingredients"][0]["amount"] == "187.875"
+
+    assert client.delete(f"/api/meal-plan/{entry['id']}").status_code == 204
+    assert client.get("/api/meal-plan", params={"week_start": "2026-12-07"}).json()["entries"] == []
+
+
+def test_week_plan_requires_monday(client: TestClient) -> None:
+    response = client.get("/api/meal-plan", params={"week_start": "2026-12-08"})
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Der Wochenbeginn muss ein Montag sein."
+
+
+def test_archive_requires_confirmation_and_keeps_planned_recipe(client: TestClient) -> None:
+    recipe = client.post("/api/recipes", json=recipe_data()).json()
+    entry = client.post(
+        "/api/meal-plan",
+        json={
+            "recipe_id": recipe["id"],
+            "planned_date": "2026-12-09",
+            "meal_type": "dinner",
+            "planned_servings": 4,
+        },
+    ).json()
+
+    confirmation = client.delete(f"/api/recipes/{recipe['id']}")
+    assert confirmation.status_code == 409
+    assert "1 Planeinträgen" in confirmation.json()["detail"]
+
+    archived_entry = client.delete(f"/api/recipes/{recipe['id']}", params={"confirm_planned": True})
+    assert archived_entry.status_code == 204
+    week = client.get("/api/meal-plan", params={"week_start": "2026-12-07"}).json()
+    assert week["entries"][0]["recipe_is_archived"] is True
+
+    cannot_add = client.post(
+        "/api/meal-plan",
+        json={
+            "recipe_id": recipe["id"],
+            "planned_date": "2026-12-10",
+            "meal_type": "lunch",
+            "planned_servings": 2,
+        },
+    )
+    assert cannot_add.status_code == 409
+
+    assert client.delete(f"/api/meal-plan/{entry['id']}").status_code == 204
+    restored = client.post(f"/api/recipes/{recipe['id']}/restore")
+    assert restored.status_code == 200
+    assert restored.json()["is_archived"] is False

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { listRecipeLabels, listRecipes } from "../../api/recipes";
 import type { RecipePage } from "../../types/recipe";
 
-function RecipeListPage() {
+function RecipeListPage({ archived = false }: { archived?: boolean }) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [category, setCategory] = useState("");
@@ -16,7 +16,7 @@ function RecipeListPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    listRecipes(search, page, category, tag, controller.signal)
+    listRecipes(search, page, category, tag, controller.signal, 24, archived)
       .then((data) => {
         setResult(data);
         setError(null);
@@ -31,7 +31,7 @@ function RecipeListPage() {
         }
       });
     return () => controller.abort();
-  }, [search, page, category, tag]);
+  }, [search, page, category, tag, archived]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -63,15 +63,30 @@ function RecipeListPage() {
     <section className="recipe-page">
       <div className="recipe-page-heading">
         <div>
-          <p className="eyebrow">DEINE SAMMLUNG</p>
-          <h1>Deine Rezepte</h1>
+          <p className="eyebrow">
+            {archived ? "DEIN ARCHIV" : "DEINE SAMMLUNG"}
+          </p>
+          <h1>{archived ? "Archivierte Rezepte" : "Deine Rezepte"}</h1>
           <p className="intro">
-            Finde deine Lieblingsgerichte und halte neue Ideen fest.
+            {archived
+              ? "Archivierte Rezepte bleiben erhalten und können jederzeit reaktiviert werden."
+              : "Finde deine Lieblingsgerichte und halte neue Ideen fest."}
           </p>
         </div>
-        <Link className="button button-primary" to="/rezepte/neu">
-          Rezept hinzufügen <span aria-hidden="true">+</span>
-        </Link>
+        {archived ? (
+          <Link className="button button-secondary" to="/rezepte">
+            Aktive Rezepte
+          </Link>
+        ) : (
+          <div className="recipe-list-actions">
+            <Link className="button button-secondary" to="/rezepte/archiv">
+              Archiv ansehen
+            </Link>
+            <Link className="button button-primary" to="/rezepte/neu">
+              Rezept hinzufügen <span aria-hidden="true">+</span>
+            </Link>
+          </div>
+        )}
       </div>
 
       <label className="recipe-search">
@@ -143,12 +158,16 @@ function RecipeListPage() {
           <h2>
             {search
               ? "Keine passenden Rezepte"
-              : "Deine Sammlung ist noch leer"}
+              : archived
+                ? "Das Archiv ist noch leer"
+                : "Deine Sammlung ist noch leer"}
           </h2>
           <p>
             {search
               ? "Versuche einen anderen Suchbegriff."
-              : "Lege dein erstes Rezept an, damit du es später schnell wiederfindest."}
+              : archived
+                ? "Archivierte Rezepte erscheinen hier."
+                : "Lege dein erstes Rezept an, damit du es später schnell wiederfindest."}
           </p>
         </div>
       )}

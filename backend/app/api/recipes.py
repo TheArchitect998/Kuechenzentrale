@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.orm.exc import StaleDataError
 
 from app.db.session import get_db
-from app.models import Category, Ingredient, Recipe, RecipeIngredient, Tag
+from app.models import Category, Ingredient, MealPlanEntry, Recipe, RecipeIngredient, Tag
 from app.schemas.recipe import (
     IngredientOption,
     NameOption,
@@ -42,6 +42,7 @@ def to_summary(recipe: Recipe) -> RecipeSummary:
         categories=[category.name for category in recipe.categories],
         tags=[tag.name for tag in recipe.tags],
         ingredient_names=[item.ingredient.name for item in recipe.ingredients],
+        is_archived=recipe.is_archived,
         version=recipe.version,
         updated_at=recipe.updated_at,
     )
@@ -98,12 +99,15 @@ def list_recipes(
     search: str | None = Query(default=None, max_length=200),
     category: str | None = Query(default=None, max_length=100),
     tag: str | None = Query(default=None, max_length=100),
+    archived: bool = Query(default=False),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=24, ge=1, le=100),
     db: Session = Depends(get_db),
 ) -> RecipePage:
-    statement = select(Recipe)
-    count_statement = select(func.count(func.distinct(Recipe.id)))
+    statement = select(Recipe).where(Recipe.is_archived.is_(archived))
+    count_statement = select(func.count(func.distinct(Recipe.id))).where(
+        Recipe.is_archived.is_(archived)
+    )
 
     if search and search.strip():
         pattern = f"%{search.strip()}%"
@@ -163,6 +167,11 @@ def update_recipe(
     recipe_id: int, data: RecipeUpdate, db: Session = Depends(get_db)
 ) -> RecipeDetail:
     recipe = get_recipe(db, recipe_id)
+    if recipe.is_archived:
+        raise HTTPException(
+            status_code=409,
+            detail="Archivierte Rezepte müssen vor der Bearbeitung reaktiviert werden.",
+        )
     if data.version != recipe.version:
         raise HTTPException(
             status_code=409, detail="Das Rezept wurde zwischenzeitlich geändert. Bitte neu laden."
@@ -175,11 +184,40 @@ def update_recipe(
 
 
 @router.delete("/recipes/{recipe_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_recipe(recipe_id: int, db: Session = Depends(get_db)) -> Response:
+def archive_recipe(
+    recipe_id: int,
+    confirm_planned: bool = Query(default=False),
+    db: Session = Depends(get_db),
+) -> Response:
     recipe = get_recipe(db, recipe_id)
-    db.delete(recipe)
+    if recipe.is_archived:
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+    planned_count = (
+        db.scalar(select(func.count(MealPlanEntry.id)).where(MealPlanEntry.recipe_id == recipe_id))
+        or 0
+    )
+    if planned_count and not confirm_planned:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"Dieses Rezept ist in {planned_count} Planeinträgen hinterlegt. "
+                "Möchtest du es trotzdem archivieren?"
+            ),
+        )
+
+    recipe.is_archived = True
     save_or_conflict(db)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/recipes/{recipe_id}/restore", response_model=RecipeDetail)
+def restore_recipe(recipe_id: int, db: Session = Depends(get_db)) -> RecipeDetail:
+    recipe = get_recipe(db, recipe_id)
+    if recipe.is_archived:
+        recipe.is_archived = False
+        save_or_conflict(db)
+    return to_detail(get_recipe(db, recipe_id))
 
 
 def list_named_records(

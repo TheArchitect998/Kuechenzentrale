@@ -46,12 +46,16 @@ ruff format --check .
 pytest
 ```
 
-Das Backend stellt `GET /api/health` und Rezeptendpunkte unter `/api/recipes`
-bereit. Die Datenbankmigrationen laufen beim Containerstart automatisch.
+Das Backend stellt `GET /api/health`, Rezeptendpunkte unter `/api/recipes` und
+Wochenplanendpunkte unter `/api/meal-plan` bereit. Die Datenbankmigrationen
+laufen beim Containerstart automatisch.
 Docker Buildx baut beide Plattformen mit `docker buildx build --platform
 linux/amd64,linux/arm64 -f docker/Dockerfile .`. In CI werden beide Plattformen
 bei jedem Push und Pull Request gebaut.
 
-Rezepte lassen sich suchen, ansehen, anlegen, bearbeiten und löschen. Die
-Wochenplanung und Einkaufslistenberechnung folgen in den nächsten
-Umsetzungsetappen.
+Rezepte lassen sich suchen, ansehen, anlegen, bearbeiten und archivieren.
+Archivierte Rezepte können wiederhergestellt werden; bestehende Planeinträge
+bleiben erhalten und werden als archiviert gekennzeichnet. Der Wochenplan
+unterstützt Frühstück, Mittagessen und Abendessen, Wochenwechsel sowie
+Portionsanpassungen mit neu berechneten Zutatenmengen. Die
+Einkaufslistenberechnung folgt in der nächsten Umsetzungsetappe.

@@ -17,6 +17,7 @@ export interface RecipeSummary {
   categories: string[];
   tags: string[];
   ingredient_names: string[];
+  is_archived: boolean;
   version: number;
   updated_at: string;
 }

@@ -62,6 +62,18 @@ function RecipeEditorPage() {
   if (recipeId && !recipe) {
     return <p className="empty-state">Rezept wird geladen …</p>;
   }
+  if (recipe?.is_archived) {
+    return (
+      <section className="recipe-editor-page">
+        <p className="form-message form-message-error" role="alert">
+          Reaktiviere das archivierte Rezept zuerst, um es zu bearbeiten.
+        </p>
+        <Link className="text-link" to={`/rezepte/${recipe.id}`}>
+          Zum Rezept
+        </Link>
+      </section>
+    );
+  }
 
   return (
     <section className="recipe-editor-page">

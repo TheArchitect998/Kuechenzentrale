@@ -1,8 +1,11 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
     Column,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -53,6 +56,7 @@ class Recipe(Base):
         onupdate=func.current_timestamp(),
     )
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     __mapper_args__ = {"version_id_col": version}
 
     ingredients: Mapped[list["RecipeIngredient"]] = relationship(
@@ -67,6 +71,33 @@ class Recipe(Base):
     tags: Mapped[list["Tag"]] = relationship(
         secondary=recipe_tags, back_populates="recipes", order_by="Tag.name"
     )
+    meal_plan_entries: Mapped[list["MealPlanEntry"]] = relationship(back_populates="recipe")
+
+
+class MealPlanEntry(Base):
+    __tablename__ = "meal_plan_entries"
+    __table_args__ = (
+        CheckConstraint(
+            "meal_type IN ('breakfast', 'lunch', 'dinner')", name="ck_meal_plan_entry_meal_type"
+        ),
+        CheckConstraint(
+            "planned_servings BETWEEN 1 AND 100",
+            name="ck_meal_plan_entry_planned_servings",
+        ),
+        Index("ix_meal_plan_entries_planned_date", "planned_date"),
+        Index("ix_meal_plan_entries_recipe_id", "recipe_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    recipe_id: Mapped[int] = mapped_column(
+        ForeignKey("recipes.id", ondelete="RESTRICT"), nullable=False
+    )
+    planned_date: Mapped[date] = mapped_column(Date, nullable=False)
+    meal_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    planned_servings: Mapped[int] = mapped_column(Integer, nullable=False)
+    notes: Mapped[str | None] = mapped_column(String(1000))
+
+    recipe: Mapped[Recipe] = relationship(back_populates="meal_plan_entries")
 
 
 class Ingredient(Base):

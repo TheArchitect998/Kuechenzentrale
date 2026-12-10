@@ -19,7 +19,7 @@ interface NamePage {
   items: { id: number; name: string }[];
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
   headers.set("Accept", "application/json");
   if (init?.body) {
@@ -49,8 +49,13 @@ export function listRecipes(
   category: string,
   tag: string,
   signal: AbortSignal,
+  pageSize = 24,
+  archived = false,
 ): Promise<RecipePage> {
-  const params = new URLSearchParams({ page: String(page), page_size: "24" });
+  const params = new URLSearchParams({
+    page: String(page),
+    page_size: String(pageSize),
+  });
   if (search.trim()) {
     params.set("search", search.trim());
   }
@@ -59,6 +64,9 @@ export function listRecipes(
   }
   if (tag) {
     params.set("tag", tag);
+  }
+  if (archived) {
+    params.set("archived", "true");
   }
   return request(`/recipes?${params}`, { signal });
 }
@@ -92,15 +100,25 @@ export function updateRecipe(
   });
 }
 
-export async function deleteRecipe(id: number): Promise<void> {
-  const response = await fetch(`/api/recipes/${id}`, { method: "DELETE" });
+export async function archiveRecipe(
+  id: number,
+  confirmPlanned = false,
+): Promise<void> {
+  const params = confirmPlanned ? "?confirm_planned=true" : "";
+  const response = await fetch(`/api/recipes/${id}${params}`, {
+    method: "DELETE",
+  });
   if (!response.ok) {
     const body = (await response.json()) as { detail?: unknown };
     throw new ApiError(
       typeof body.detail === "string"
         ? body.detail
-        : "Das Rezept konnte nicht gelöscht werden.",
+        : "Das Rezept konnte nicht archiviert werden.",
       response.status,
     );
   }
+}
+
+export function restoreRecipe(id: number): Promise<RecipeDetail> {
+  return request(`/recipes/${id}/restore`, { method: "POST" });
 }

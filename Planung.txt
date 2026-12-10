@@ -408,12 +408,13 @@ Etappe 1: Rezeptverwaltung
 Ergebnis [x]: Rezepte können angelegt, geöffnet, geändert und gelöscht werden.
 
 Etappe 2: Wochenplan
-- Planeinträge und Wochenlogik
-- Kalenderansicht für Desktop und mobile Darstellung
-- Portionsumrechnung
-- Wechsel zwischen Wochen
-- Tests für Datums- und Portionsberechnung
-Ergebnis: Eine vollständige Woche kann geplant werden.
+- [x] Planeinträge und Wochenlogik
+- [x] Kalenderansicht für Desktop und mobile Darstellung
+- [x] Portionsumrechnung
+- [x] Wechsel zwischen Wochen
+- [x] Tests für Datums- und Portionsberechnung
+- [x] Rezeptarchiv mit Bestätigung bei Planeinträgen und Wiederherstellung
+Ergebnis [x]: Eine vollständige Woche kann geplant werden.
 
 Etappe 3: Wocheneinkauf
 - Zusammenfassungsservice

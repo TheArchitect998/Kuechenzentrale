@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { deleteRecipe, getRecipe } from "../../api/recipes";
+import {
+  ApiError,
+  archiveRecipe,
+  getRecipe,
+  restoreRecipe,
+} from "../../api/recipes";
 import type { RecipeDetail } from "../../types/recipe";
 
 function RecipeDetailPage() {
@@ -8,7 +13,7 @@ function RecipeDetailPage() {
   const navigate = useNavigate();
   const [recipe, setRecipe] = useState<RecipeDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const [updatingArchive, setUpdatingArchive] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -26,22 +31,61 @@ function RecipeDetailPage() {
     return () => controller.abort();
   }, [recipeId]);
 
-  async function handleDelete() {
-    if (!recipe || !window.confirm(`„${recipe.title}“ wirklich löschen?`)) {
+  async function handleArchive() {
+    if (!recipe) {
       return;
     }
-    setDeleting(true);
+    setUpdatingArchive(true);
     setError(null);
     try {
-      await deleteRecipe(recipe.id);
+      await archiveRecipe(recipe.id);
       navigate("/rezepte", { replace: true });
+    } catch (cause) {
+      if (
+        cause instanceof ApiError &&
+        cause.status === 409 &&
+        window.confirm(cause.message)
+      ) {
+        try {
+          await archiveRecipe(recipe.id, true);
+          navigate("/rezepte", { replace: true });
+        } catch (confirmationError) {
+          setError(
+            confirmationError instanceof Error
+              ? confirmationError.message
+              : "Rezept konnte nicht archiviert werden.",
+          );
+          setUpdatingArchive(false);
+        }
+        return;
+      }
+      if (!(cause instanceof ApiError && cause.status === 409)) {
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Rezept konnte nicht archiviert werden.",
+        );
+      }
+      setUpdatingArchive(false);
+    }
+  }
+
+  async function handleRestore() {
+    if (!recipe) {
+      return;
+    }
+    setUpdatingArchive(true);
+    setError(null);
+    try {
+      setRecipe(await restoreRecipe(recipe.id));
     } catch (cause) {
       setError(
         cause instanceof Error
           ? cause.message
-          : "Rezept konnte nicht gelöscht werden.",
+          : "Rezept konnte nicht reaktiviert werden.",
       );
-      setDeleting(false);
+    } finally {
+      setUpdatingArchive(false);
     }
   }
 
@@ -61,30 +105,54 @@ function RecipeDetailPage() {
 
   return (
     <article className="recipe-detail">
-      <Link className="text-link" to="/rezepte">
-        ← Zur Rezeptübersicht
+      <Link
+        className="text-link"
+        to={recipe.is_archived ? "/rezepte/archiv" : "/rezepte"}
+      >
+        ← {recipe.is_archived ? "Zum Archiv" : "Zur Rezeptübersicht"}
       </Link>
       <div className="recipe-detail-heading">
         <div>
-          <p className="eyebrow">AUS DEINER SAMMLUNG</p>
+          <p className="eyebrow">
+            {recipe.is_archived ? "AUS DEINEM ARCHIV" : "AUS DEINER SAMMLUNG"}
+          </p>
           <h1>{recipe.title}</h1>
           {recipe.description && <p className="intro">{recipe.description}</p>}
+          {recipe.is_archived && (
+            <p className="archived-notice">
+              Dieses Rezept ist archiviert. Bestehende Wochenplaneinträge
+              bleiben erhalten.
+            </p>
+          )}
         </div>
         <div className="recipe-detail-actions">
-          <Link
-            className="button button-secondary"
-            to={`/rezepte/${recipe.id}/bearbeiten`}
-          >
-            Bearbeiten
-          </Link>
-          <button
-            className="button button-danger"
-            type="button"
-            disabled={deleting}
-            onClick={handleDelete}
-          >
-            Löschen
-          </button>
+          {recipe.is_archived ? (
+            <button
+              className="button button-primary"
+              type="button"
+              disabled={updatingArchive}
+              onClick={handleRestore}
+            >
+              Wiederherstellen
+            </button>
+          ) : (
+            <>
+              <Link
+                className="button button-secondary"
+                to={`/rezepte/${recipe.id}/bearbeiten`}
+              >
+                Bearbeiten
+              </Link>
+              <button
+                className="button button-danger"
+                type="button"
+                disabled={updatingArchive}
+                onClick={handleArchive}
+              >
+                Archivieren
+              </button>
+            </>
+          )}
         </div>
       </div>
 

@@ -1,6 +1,6 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import (
     BaseModel,
@@ -114,6 +114,7 @@ class RecipeSummary(BaseModel):
     categories: list[str]
     tags: list[str]
     ingredient_names: list[str]
+    is_archived: bool
     version: int
     updated_at: datetime
 
@@ -123,6 +124,38 @@ class RecipeDetail(RecipeSummary):
     ingredients: list[RecipeIngredientOutput]
     steps: list[str]
     created_at: datetime
+
+
+class MealPlanEntryInput(BaseModel):
+    recipe_id: int = Field(ge=1)
+    planned_date: date
+    meal_type: Literal["breakfast", "lunch", "dinner"]
+    planned_servings: int = Field(ge=1, le=100)
+    notes: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("notes", mode="before")
+    @classmethod
+    def strip_notes(cls, value):
+        return value.strip() or None if isinstance(value, str) else value
+
+
+class MealPlanEntryOutput(BaseModel):
+    id: int
+    recipe_id: int
+    recipe_title: str
+    recipe_base_servings: int
+    recipe_is_archived: bool
+    planned_date: date
+    meal_type: Literal["breakfast", "lunch", "dinner"]
+    planned_servings: int
+    notes: str | None
+    ingredients: list[RecipeIngredientOutput]
+
+
+class MealPlanWeek(BaseModel):
+    week_start: date
+    week_end: date
+    entries: list[MealPlanEntryOutput]
 
 
 class RecipePage(BaseModel):

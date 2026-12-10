@@ -3,8 +3,8 @@ from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config, pool
 
+import app.models as models
 from alembic import context
-from app.models import Recipe
 
 config = context.config
 
@@ -15,7 +15,7 @@ database_url = os.getenv("DATABASE_URL")
 if database_url:
     config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
-target_metadata = Recipe.metadata
+target_metadata = models.Recipe.metadata
 
 
 def run_migrations_offline() -> None:
