@@ -1,13 +1,21 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { createRecipe, getRecipe, updateRecipe } from "../../api/recipes";
-import type { RecipeDetail, RecipeInput } from "../../types/recipe";
+import type {
+  RecipeDetail,
+  RecipeImportPreview,
+  RecipeInput,
+} from "../../types/recipe";
 import RecipeForm from "./RecipeForm";
 import { formValuesFromRecipe } from "./recipeFormData";
 
 function RecipeEditorPage() {
   const { recipeId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const importedRecipe = (
+    location.state as { importedRecipe?: RecipeImportPreview } | null
+  )?.importedRecipe;
   const [recipe, setRecipe] = useState<RecipeDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -84,17 +92,64 @@ function RecipeEditorPage() {
         ← {recipe ? "Zum Rezept" : "Zur Rezeptübersicht"}
       </Link>
       <p className="eyebrow">
-        {recipe ? "REZEPT BEARBEITEN" : "NEUE IDEE FESTHALTEN"}
+        {recipe
+          ? "REZEPT BEARBEITEN"
+          : importedRecipe
+            ? "PDF-VORSCHAU PRÜFEN"
+            : "NEUE IDEE FESTHALTEN"}
       </p>
-      <h1>{recipe ? recipe.title : "Rezept hinzufügen"}</h1>
+      <h1>
+        {recipe
+          ? recipe.title
+          : importedRecipe
+            ? "Importiertes Rezept prüfen"
+            : "Rezept hinzufügen"}
+      </h1>
+      {importedRecipe && (
+        <p className="form-message">
+          {importedRecipe.page_count} PDF-
+          {importedRecipe.page_count === 1 ? "Seite" : "Seiten"}{" "}
+          {importedRecipe.used_ocr
+            ? "per lokaler Texterkennung eingelesen"
+            : "mit eingebettetem Text eingelesen"}
+          . Bitte alle Angaben vor dem Speichern prüfen.
+        </p>
+      )}
       {saveError && (
         <p className="form-message form-message-error" role="alert">
           {saveError}
         </p>
       )}
       <RecipeForm
-        key={recipe?.id ?? "new"}
-        initialValues={recipe ? formValuesFromRecipe(recipe) : undefined}
+        key={recipe?.id ?? importedRecipe?.title ?? "new"}
+        initialValues={
+          recipe
+            ? formValuesFromRecipe(recipe)
+            : importedRecipe
+              ? {
+                  title: importedRecipe.title,
+                  description: importedRecipe.description ?? "",
+                  source_url: "",
+                  base_servings: importedRecipe.base_servings,
+                  preparation_minutes:
+                    importedRecipe.preparation_minutes?.toString() ?? "",
+                  cooking_minutes:
+                    importedRecipe.cooking_minutes?.toString() ?? "",
+                  ingredients: importedRecipe.ingredients.map((ingredient) => ({
+                    ...ingredient,
+                    amount: ingredient.amount?.replace(".", ",") ?? "",
+                    amount_text: ingredient.amount_text ?? "",
+                    unit: ingredient.unit ?? "",
+                    note: ingredient.note ?? "",
+                  })),
+                  steps: importedRecipe.steps.map((instruction) => ({
+                    instruction,
+                  })),
+                  categories: "",
+                  tags: "",
+                }
+              : undefined
+        }
         submitLabel={recipe ? "Änderungen speichern" : "Rezept speichern"}
         onSubmit={saveRecipe}
       />

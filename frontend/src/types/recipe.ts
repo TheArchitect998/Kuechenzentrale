@@ -60,3 +60,15 @@ export interface RecipePage {
   page: number;
   page_size: number;
 }
+
+export interface RecipeImportPreview {
+  title: string;
+  description: string | null;
+  base_servings: number;
+  preparation_minutes: number | null;
+  cooking_minutes: number | null;
+  ingredients: RecipeInputIngredient[];
+  steps: string[];
+  used_ocr: boolean;
+  page_count: number;
+}

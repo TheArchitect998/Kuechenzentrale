@@ -17,6 +17,13 @@ Port 8180 ist der Standard; der Container verwendet intern weiterhin Port
 anlegen und `APP_PORT` setzen. Das benannte Volume `recipe_data` ist für
 persistente Anwendungsdaten vorgesehen.
 
+Rezepte können unter **Rezepte → PDF importieren** aus Text-PDFs oder
+gescannten Bild-PDFs eingelesen werden. Die OCR-Verarbeitung läuft lokal im
+Container mit Tesseract und überträgt die Datei nicht an externe Dienste. Der
+Import erzeugt zunächst eine bearbeitbare Vorschau; erst nach einer
+Bestätigung wird das Rezept gespeichert. Unterstützt werden bis zu 30 Seiten
+und 15 MB pro Datei.
+
 Eine vollständige Installations-, Update- und Datenbank-Backup-Anleitung,
 einschließlich Raspberry-Pi-Betrieb, steht in
 [docs/installation.md](docs/installation.md).
@@ -43,7 +50,7 @@ npm test
 npm run build
 ```
 
-Backend (Python 3.13):
+Backend (Python 3.13 oder neuer):
 
 ```sh
 cd backend
@@ -52,6 +59,11 @@ ruff check .
 ruff format --check .
 pytest
 ```
+
+Für lokale PDF-Imports außerhalb des Containers muss Tesseract OCR mit dem
+deutschen Sprachpaket installiert sein (`tesseract` und
+`tesseract-langpack-deu` unter Fedora). Im Docker-Container ist beides bereits
+enthalten.
 
 Das Backend stellt `GET /api/health`, Rezeptendpunkte unter `/api/recipes` und
 Wochenplanendpunkte unter `/api/meal-plan` bereit. Die Datenbankmigrationen

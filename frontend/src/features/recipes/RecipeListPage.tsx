@@ -82,6 +82,9 @@ function RecipeListPage({ archived = false }: { archived?: boolean }) {
             <Link className="button button-secondary" to="/rezepte/archiv">
               Archiv ansehen
             </Link>
+            <Link className="button button-secondary" to="/rezepte/importieren">
+              PDF importieren
+            </Link>
             <Link className="button button-primary" to="/rezepte/neu">
               Rezept hinzufügen <span aria-hidden="true">+</span>
             </Link>

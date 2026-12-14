@@ -1,5 +1,6 @@
 import type {
   RecipeDetail,
+  RecipeImportPreview,
   RecipeInput,
   RecipePage,
   RecipeUpdateInput,
@@ -152,4 +153,23 @@ export async function archiveRecipe(
 
 export function restoreRecipe(id: number): Promise<RecipeDetail> {
   return request(`/recipes/${id}/restore`, { method: "POST" });
+}
+
+export async function importRecipePdf(
+  file: File,
+): Promise<RecipeImportPreview> {
+  const body = new FormData();
+  body.append("file", file);
+  const response = await fetch("/api/recipes/import-pdf", {
+    method: "POST",
+    headers: { Accept: "application/json" },
+    body,
+  });
+  if (!response.ok) {
+    throw await apiErrorFromResponse(
+      response,
+      "Das PDF konnte nicht gelesen werden.",
+    );
+  }
+  return (await response.json()) as RecipeImportPreview;
 }

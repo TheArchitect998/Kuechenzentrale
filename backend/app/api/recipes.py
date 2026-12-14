@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
@@ -6,6 +6,7 @@ from sqlalchemy.orm.exc import StaleDataError
 
 from app.db.session import get_db
 from app.models import Category, Ingredient, MealPlanEntry, Recipe, RecipeIngredient, Tag
+from app.schemas.pdf_import import RecipeImportPreview
 from app.schemas.recipe import (
     IngredientOption,
     NameOption,
@@ -17,9 +18,19 @@ from app.schemas.recipe import (
     RecipeSummary,
     RecipeUpdate,
 )
+from app.services.pdf_import import parse_pdf_upload
 from app.services.recipes import normalize_name, set_recipe_fields
 
 router = APIRouter(prefix="/api", tags=["recipes"])
+
+
+@router.post("/recipes/import-pdf", response_model=RecipeImportPreview)
+async def import_recipe_pdf(file: UploadFile = File(...)) -> RecipeImportPreview:
+    try:
+        parsed = await parse_pdf_upload(file)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return RecipeImportPreview.model_validate(parsed, from_attributes=True)
 
 
 def recipe_options():

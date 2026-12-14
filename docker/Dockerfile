@@ -17,6 +17,9 @@ COPY backend/app ./app
 COPY backend/alembic.ini ./alembic.ini
 COPY backend/alembic ./alembic
 RUN pip install --no-cache-dir . \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-deu \
+    && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /app/data \
     && useradd --system --uid 10001 app \
     && chown -R app:app /app

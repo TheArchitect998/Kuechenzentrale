@@ -1,6 +1,7 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 import RecipeDetailPage from "./features/recipes/RecipeDetailPage";
 import RecipeEditorPage from "./features/recipes/RecipeEditorPage";
+import RecipeImportPage from "./features/recipes/RecipeImportPage";
 import RecipeListPage from "./features/recipes/RecipeListPage";
 import MealPlanPage from "./features/planning/MealPlanPage";
 import ShoppingListPage from "./features/shopping/ShoppingListPage";
@@ -105,6 +106,7 @@ function App() {
           <Route path="/rezepte" element={<RecipeListPage />} />
           <Route path="/rezepte/archiv" element={<RecipeListPage archived />} />
           <Route path="/rezepte/neu" element={<RecipeEditorPage />} />
+          <Route path="/rezepte/importieren" element={<RecipeImportPage />} />
           <Route path="/rezepte/:recipeId" element={<RecipeDetailPage />} />
           <Route
             path="/rezepte/:recipeId/bearbeiten"
