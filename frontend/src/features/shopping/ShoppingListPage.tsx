@@ -13,6 +13,7 @@ import type {
   ShoppingList,
   ShoppingListItem,
 } from "../../types/shopping";
+import { formatAmount } from "../../utils/formatAmount";
 import {
   formatDateInput,
   formatShortDate,
@@ -27,15 +28,6 @@ type ItemFilter = "all" | "open" | "checked";
 
 function messageFromError(cause: unknown, fallback: string): string {
   return cause instanceof Error ? cause.message : fallback;
-}
-
-function formatAmount(amount: string | null): string {
-  return amount === null
-    ? ""
-    : new Intl.NumberFormat("de-DE", {
-        useGrouping: false,
-        maximumFractionDigits: 6,
-      }).format(Number(amount));
 }
 
 function ShoppingListPage() {

@@ -6,7 +6,7 @@ import { emptyRecipeValues } from "./recipeFormData";
 
 const ingredientSchema = z
   .object({
-    name: z.string().trim().min(1, "Bitte gib eine Zutat ein.").max(200),
+    name: z.string().trim().max(200),
     amount: z
       .string()
       .trim()
@@ -28,6 +28,12 @@ const ingredientSchema = z
     { message: "Die Menge muss größer als null sein.", path: ["amount"] },
   );
 
+function ingredientHasContent(
+  ingredient: z.infer<typeof ingredientSchema>,
+): boolean {
+  return Object.values(ingredient).some((value) => value.trim());
+}
+
 const minutesSchema = z
   .string()
   .refine(
@@ -48,9 +54,27 @@ const recipeFormSchema = z.object({
   base_servings: z.number().int().min(1, "Mindestens eine Portion.").max(100),
   preparation_minutes: minutesSchema,
   cooking_minutes: minutesSchema,
-  ingredients: z
-    .array(ingredientSchema)
-    .min(1, "Füge mindestens eine Zutat hinzu."),
+  ingredients: z.array(ingredientSchema).superRefine((ingredients, context) => {
+    const hasIngredient = ingredients.some((ingredient) =>
+      ingredient.name.trim(),
+    );
+    if (!hasIngredient) {
+      context.addIssue({
+        code: "custom",
+        message: "Bitte gib eine Zutat ein.",
+        path: [0, "name"],
+      });
+    }
+    ingredients.forEach((ingredient, index) => {
+      if (ingredientHasContent(ingredient) && !ingredient.name.trim()) {
+        context.addIssue({
+          code: "custom",
+          message: "Bitte gib eine Zutat ein.",
+          path: [index, "name"],
+        });
+      }
+    });
+  }),
   steps: z
     .array(
       z.object({
@@ -94,6 +118,7 @@ function RecipeForm({
     register,
     control,
     handleSubmit,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<RecipeFormValues>({
     resolver: zodResolver(recipeFormSchema),
@@ -101,6 +126,19 @@ function RecipeForm({
   });
   const ingredients = useFieldArray({ control, name: "ingredients" });
   const steps = useFieldArray({ control, name: "steps" });
+
+  function appendIngredient() {
+    ingredients.append(
+      {
+        name: "",
+        amount: "",
+        amount_text: "",
+        unit: "",
+        note: "",
+      },
+      { shouldFocus: false },
+    );
+  }
 
   async function submit(values: RecipeFormValues) {
     await onSubmit({
@@ -110,15 +148,17 @@ function RecipeForm({
       base_servings: values.base_servings,
       preparation_minutes: optionalNumber(values.preparation_minutes),
       cooking_minutes: optionalNumber(values.cooking_minutes),
-      ingredients: values.ingredients.map((ingredient) => ({
-        name: ingredient.name.trim(),
-        amount: ingredient.amount.trim()
-          ? ingredient.amount.trim().replace(",", ".")
-          : null,
-        amount_text: ingredient.amount_text.trim() || null,
-        unit: ingredient.unit.trim() || null,
-        note: ingredient.note.trim() || null,
-      })),
+      ingredients: values.ingredients
+        .filter(ingredientHasContent)
+        .map((ingredient) => ({
+          name: ingredient.name.trim(),
+          amount: ingredient.amount.trim()
+            ? ingredient.amount.trim().replace(",", ".")
+            : null,
+          amount_text: ingredient.amount_text.trim() || null,
+          unit: ingredient.unit.trim() || null,
+          note: ingredient.note.trim() || null,
+        })),
       steps: values.steps.map((step) => step.instruction.trim()),
       categories: splitNames(values.categories),
       tags: splitNames(values.tags),
@@ -204,15 +244,7 @@ function RecipeForm({
           <button
             className="button button-secondary"
             type="button"
-            onClick={() =>
-              ingredients.append({
-                name: "",
-                amount: "",
-                amount_text: "",
-                unit: "",
-                note: "",
-              })
-            }
+            onClick={appendIngredient}
           >
             + Zutat hinzufügen
           </button>
@@ -222,66 +254,85 @@ function RecipeForm({
             {errors.ingredients.root.message}
           </small>
         )}
-        {ingredients.fields.map((field, index) => (
-          <div className="repeatable-row ingredient-row" key={field.id}>
-            <label className="form-field">
-              Zutat <span aria-hidden="true">*</span>
-              <input {...register(`ingredients.${index}.name`)} />
-              {errors.ingredients?.[index]?.name && (
-                <small className="field-error">
-                  {errors.ingredients[index]?.name?.message}
-                </small>
-              )}
-            </label>
-            <label className="form-field">
-              Menge
-              <input
-                inputMode="decimal"
-                placeholder="z. B. 250"
-                {...register(`ingredients.${index}.amount`)}
-              />
-              {errors.ingredients?.[index]?.amount && (
-                <small className="field-error">
-                  {errors.ingredients[index]?.amount?.message}
-                </small>
-              )}
-            </label>
-            <label className="form-field">
-              Einheit
-              <input
-                placeholder="g, ml, Stück"
-                {...register(`ingredients.${index}.unit`)}
-              />
-            </label>
-            <label className="form-field">
-              Mengenhinweis
-              <input
-                placeholder="oder z. B. eine Prise"
-                {...register(`ingredients.${index}.amount_text`)}
-              />
-              {errors.ingredients?.[index]?.amount_text && (
-                <small className="field-error">
-                  {errors.ingredients[index]?.amount_text?.message}
-                </small>
-              )}
-            </label>
-            <label className="form-field form-field-wide">
-              Notiz
-              <input
-                placeholder="Optional"
-                {...register(`ingredients.${index}.note`)}
-              />
-            </label>
-            <button
-              className="remove-row"
-              type="button"
-              aria-label={`Zutat ${index + 1} entfernen`}
-              onClick={() => ingredients.remove(index)}
-            >
-              Entfernen
-            </button>
-          </div>
-        ))}
+        {ingredients.fields.map((field, index) => {
+          const nameField = register(`ingredients.${index}.name`);
+
+          return (
+            <div className="repeatable-row ingredient-row" key={field.id}>
+              <label className="form-field">
+                Zutat <span aria-hidden="true">*</span>
+                <input
+                  {...nameField}
+                  onChange={(event) => {
+                    const wasEmpty = !getValues(
+                      `ingredients.${index}.name`,
+                    ).trim();
+                    nameField.onChange(event);
+                    if (
+                      wasEmpty &&
+                      index === ingredients.fields.length - 1 &&
+                      event.target.value.trim()
+                    ) {
+                      appendIngredient();
+                    }
+                  }}
+                />
+                {errors.ingredients?.[index]?.name && (
+                  <small className="field-error">
+                    {errors.ingredients[index]?.name?.message}
+                  </small>
+                )}
+              </label>
+              <label className="form-field">
+                Menge
+                <input
+                  inputMode="decimal"
+                  placeholder="z. B. 250"
+                  {...register(`ingredients.${index}.amount`)}
+                />
+                {errors.ingredients?.[index]?.amount && (
+                  <small className="field-error">
+                    {errors.ingredients[index]?.amount?.message}
+                  </small>
+                )}
+              </label>
+              <label className="form-field">
+                Einheit
+                <input
+                  placeholder="g, ml, Stück"
+                  {...register(`ingredients.${index}.unit`)}
+                />
+              </label>
+              <label className="form-field">
+                Mengenhinweis
+                <input
+                  placeholder="oder z. B. eine Prise"
+                  {...register(`ingredients.${index}.amount_text`)}
+                />
+                {errors.ingredients?.[index]?.amount_text && (
+                  <small className="field-error">
+                    {errors.ingredients[index]?.amount_text?.message}
+                  </small>
+                )}
+              </label>
+              <label className="form-field form-field-wide">
+                Notiz
+                <input
+                  placeholder="Optional"
+                  {...register(`ingredients.${index}.note`)}
+                />
+              </label>
+              <button
+                className="remove-row"
+                type="button"
+                aria-label={`Zutat ${index + 1} entfernen`}
+                onClick={() => ingredients.remove(index)}
+              >
+                Entfernen
+              </button>
+            </div>
+          );
+        })}
       </section>
 
       <section className="form-section">

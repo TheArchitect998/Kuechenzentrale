@@ -7,6 +7,7 @@ import {
   restoreRecipe,
 } from "../../api/recipes";
 import type { RecipeDetail } from "../../types/recipe";
+import { formatAmount } from "../../utils/formatAmount";
 
 function RecipeDetailPage() {
   const { recipeId } = useParams();
@@ -198,7 +199,7 @@ function RecipeDetailPage() {
             {recipe.ingredients.map((ingredient, index) => (
               <li key={`${ingredient.position}-${ingredient.name}-${index}`}>
                 <span>
-                  {[ingredient.amount, ingredient.unit]
+                  {[formatAmount(ingredient.amount), ingredient.unit]
                     .filter(Boolean)
                     .join(" ")}
                   {ingredient.amount_text && ` ${ingredient.amount_text}`}

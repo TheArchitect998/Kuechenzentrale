@@ -59,7 +59,10 @@ describe("RecipeForm", () => {
       "Mehlbrot",
     );
     await user.type(screen.getByRole("textbox", { name: "Zutat" }), "Mehl");
-    await user.type(screen.getByRole("textbox", { name: "Menge" }), "0,25");
+    await user.type(
+      screen.getAllByRole("textbox", { name: "Menge" })[0],
+      "0,25",
+    );
     await user.type(
       screen.getByRole("textbox", { name: "Schritt 1" }),
       "Rühren.",
@@ -85,6 +88,51 @@ describe("RecipeForm", () => {
         ],
         steps: ["Rühren."],
         categories: ["Abendessen", "Suppe"],
+      }),
+    );
+  });
+
+  it("automatically adds a new ingredient row after the last row is filled", async () => {
+    const user = userEvent.setup();
+    render(<RecipeForm submitLabel="Rezept speichern" onSubmit={vi.fn()} />);
+
+    const ingredientInput = screen.getByRole("textbox", { name: "Zutat" });
+    await user.type(ingredientInput, "Mehl");
+
+    const ingredientInputs = screen.getAllByRole("textbox", { name: /Zutat/ });
+    expect(ingredientInputs).toHaveLength(2);
+    expect(ingredientInputs[0]).toHaveValue("Mehl");
+    expect(ingredientInputs[1]).toHaveValue("");
+  });
+
+  it("does not submit the automatically added empty ingredient row", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<RecipeForm submitLabel="Rezept speichern" onSubmit={onSubmit} />);
+
+    await user.type(
+      screen.getByRole("textbox", { name: "Rezeptname" }),
+      "Mehlbrot",
+    );
+    await user.type(screen.getByRole("textbox", { name: "Zutat" }), "Mehl");
+    await user.type(
+      screen.getByRole("textbox", { name: "Schritt 1" }),
+      "Rühren.",
+    );
+    await user.click(screen.getByRole("button", { name: "Rezept speichern" }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ingredients: [
+          {
+            name: "Mehl",
+            amount: null,
+            amount_text: null,
+            unit: null,
+            note: null,
+          },
+        ],
       }),
     );
   });

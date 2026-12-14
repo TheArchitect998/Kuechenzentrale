@@ -14,6 +14,7 @@ import type {
   MealType,
 } from "../../types/mealPlan";
 import type { RecipeSummary } from "../../types/recipe";
+import { formatAmount } from "../../utils/formatAmount";
 import {
   formatDateInput,
   formatDayName,
@@ -33,14 +34,6 @@ const meals: { type: MealType; label: string }[] = [
 
 function messageFromError(cause: unknown, fallback: string): string {
   return cause instanceof Error ? cause.message : fallback;
-}
-
-function formatAmount(amount: string | null): string {
-  return amount === null
-    ? ""
-    : new Intl.NumberFormat("de-DE", { maximumFractionDigits: 3 }).format(
-        Number(amount),
-      );
 }
 
 function MealPlanPage() {
