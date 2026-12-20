@@ -94,6 +94,47 @@ def test_parse_recipe_text_requires_an_ingredient_section() -> None:
         parse_recipe_text("Nur ein Titel", used_ocr=False, page_count=1)
 
 
+def test_parse_recipe_text_handles_qualified_heading_and_nutrition_footer() -> None:
+    parsed = parse_recipe_text(
+        """
+        Apfelkuchen
+        Zutaten für 2 Formen
+        200 g Mehl
+        ½ Apfel
+        1 Prise Zimt
+        Zubereitung:
+        1. Äpfel schneiden und
+        mit den Zutaten mischen.
+        2. Den Teig backen.
+        Nährwerte pro Portion: 150 kcal
+        Powered by example
+        """,
+        used_ocr=False,
+        page_count=1,
+    )
+
+    assert parsed.title == "Apfelkuchen"
+    assert parsed.ingredients == [
+        ParsedIngredient("Mehl", "200", None, "g", None),
+        ParsedIngredient("Apfel", "0.5", None, None, None),
+        ParsedIngredient("Zimt", "1", None, "Prise", None),
+    ]
+    assert parsed.steps == [
+        "Äpfel schneiden und mit den Zutaten mischen.",
+        "Den Teig backen.",
+    ]
+
+
+def test_qualified_ingredient_heading_does_not_consume_other_sections() -> None:
+    parsed = parse_recipe_text(
+        "Brot\nZutaten für 4 Personen:\n1 kg Mehl\nTipps:\nWarm genießen.",
+        used_ocr=False,
+        page_count=1,
+    )
+
+    assert parsed.ingredients == [ParsedIngredient("Mehl", "1", None, "kg", None)]
+
+
 def test_parse_pdf_upload_rejects_non_pdf_file() -> None:
     upload = UploadFile(
         filename="rezept.pdf",

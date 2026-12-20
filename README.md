@@ -22,7 +22,8 @@ gescannten Bild-PDFs eingelesen werden. Die OCR-Verarbeitung läuft lokal im
 Container mit Tesseract und überträgt die Datei nicht an externe Dienste. Der
 Import erzeugt zunächst eine bearbeitbare Vorschau; erst nach einer
 Bestätigung wird das Rezept gespeichert. Unterstützt werden bis zu 30 Seiten
-und 15 MB pro Datei.
+und 15 MB pro Datei. Zutatenüberschriften können auch eine Mengenangabe wie
+„Zutaten für 4 Personen“ enthalten; erkannte Angaben bitte in der Vorschau prüfen.
 
 Eine vollständige Installations-, Update- und Datenbank-Backup-Anleitung,
 einschließlich Raspberry-Pi-Betrieb, steht in

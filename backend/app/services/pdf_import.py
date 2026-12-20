@@ -13,14 +13,18 @@ MAX_PDF_PAGES = 30
 MAX_PDF_SIZE = 15 * 1024 * 1024
 
 _INGREDIENT_HEADINGS = re.compile(
-    r"^(zutaten|zutat|das brauchst du|was du brauchst)\s*:?\s*$", re.IGNORECASE
+    r"^(?:zutaten|zutat)(?:\s+(?:für|fuer)\s+[^:]+)?\s*:?\s*$"
+    r"|^(?:das brauchst du|was du brauchst)\s*:?\s*$",
+    re.IGNORECASE,
 )
 _STEP_HEADINGS = re.compile(
     r"^(zubereitung|zubereiten|anleitung|zubereitungsschritte|schritte)\s*:?\s*$",
     re.IGNORECASE,
 )
 _IGNORE_HEADINGS = re.compile(
-    r"^(hinweise?|tipps?|nährwerte?|kommentare?|quelle)\s*:?\s*$", re.IGNORECASE
+    r"^(?:hinweise?|tipps?|nährwerte?|kommentare?|quelle)"
+    r"(?:\s+pro\s+\w+)?\s*(?::.*)?$",
+    re.IGNORECASE,
 )
 _SERVINGS = re.compile(
     r"(?:für|fuer|ergibt|portionen|personen)\s*[:=]?\s*(\d{1,3})(?:\s+(?:personen|portionen))?",
@@ -39,7 +43,16 @@ _GENERIC_TIME = re.compile(
     re.IGNORECASE,
 )
 _BULLET = re.compile(r"^[\s•·●▪◦*+\-–—]+")
-_NUMBER = r"\d+(?:[.,]\d+)?"
+_FRACTIONS = {
+    "¼": "0.25",
+    "½": "0.5",
+    "¾": "0.75",
+    "⅛": "0.125",
+    "⅜": "0.375",
+    "⅝": "0.625",
+    "⅞": "0.875",
+}
+_NUMBER = r"(?:\d+(?:[.,]\d+)?|[¼½¾⅛⅜⅝⅞])"
 _KNOWN_UNITS = {
     "mg",
     "g",
@@ -98,7 +111,7 @@ def _clean_lines(text: str) -> list[str]:
 
 def _parse_amount_token(value: str) -> str | None:
     try:
-        amount = Decimal(value.replace(",", "."))
+        amount = Decimal(_FRACTIONS.get(value, value.replace(",", ".")))
     except InvalidOperation:
         return None
     if amount <= 0:
@@ -196,13 +209,17 @@ def parse_recipe_text(text: str, *, used_ocr: bool, page_count: int) -> ParsedRe
     ingredient_lines: list[str] = []
     if ingredient_start is not None:
         end = step_start - 1 if step_start is not None else len(lines)
-        ingredient_lines = [
-            line for line in lines[ingredient_start:end] if not _IGNORE_HEADINGS.match(line)
-        ]
+        for line in lines[ingredient_start:end]:
+            if _IGNORE_HEADINGS.match(line):
+                break
+            ingredient_lines.append(line)
 
     step_lines: list[str] = []
     if step_start is not None:
-        step_lines = [line for line in lines[step_start:] if not _IGNORE_HEADINGS.match(line)]
+        for line in lines[step_start:]:
+            if _IGNORE_HEADINGS.match(line):
+                break
+            step_lines.append(line)
     steps: list[str] = []
     for line in step_lines:
         starts_new_step = bool(re.match(r"^\s*(?:\d+[.)]|[•·●▪◦*+\-–—])\s*", line))
