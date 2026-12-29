@@ -10,6 +10,7 @@ from sqlalchemy.orm import sessionmaker
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
+from app.services.shopping import suggest_category
 
 
 @pytest.fixture
@@ -280,3 +281,92 @@ def test_category_override_is_persisted_and_category_is_validated(client: TestCl
     )
     assert updated.status_code == 200
     assert updated.json()["category"] == "Kühlung"
+
+
+@pytest.mark.parametrize(
+    ("name", "category"),
+    [
+        ("Schmand", "Kühlung"),
+        ("Magerquark", "Kühlung"),
+        ("Crème fraîche", "Kühlung"),
+        ("Cre\u0300me frai\u0302che", "Kühlung"),
+        ("Paprikapulver", "Gewürze"),
+        ("Pfeffer", "Gewürze"),
+        ("Currypulver", "Gewürze"),
+        ("Currypulver, mild", "Gewürze"),
+        ("Paprikapulver edelsüß", "Gewürze"),
+        ("Knoblauchpulver", "Gewürze"),
+        ("Pfeffer frisch gemahlen", "Gewürze"),
+        ("Senf, mittelscharf", "Vorrat"),
+        ("Backpulver", "Vorrat"),
+        ("Kakaopulver", "Vorrat"),
+        ("Schnittlauch", "Obst & Gemüse"),
+        ("Pfefferminze", "Obst & Gemüse"),
+        ("Preiselbeeren aus dem Glas", "Vorrat"),
+        ("Tomaten, aus der Dose", "Vorrat"),
+        ("Tomaten (getrocknet)", "Vorrat"),
+        ("TK Erbsen", "Tiefkühl"),
+        ("Erbsen (TK)", "Tiefkühl"),
+        ("Erbse", "Obst & Gemüse"),
+        ("Erbsen", "Obst & Gemüse"),
+        ("Paprikapulverersatz", "Sonstiges"),
+        ("Pfefferminzbonbon", "Sonstiges"),
+        ("Unbekannte Zutat", "Sonstiges"),
+    ],
+)
+def test_suggest_category_uses_exact_names_suffixes_and_modifiers(name: str, category: str) -> None:
+    assert suggest_category(name) == category
+
+
+def test_categories_recalculate_without_changing_manual_overrides(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    recipe_id = create_recipe(
+        client,
+        "Beispiel",
+        [
+            {"name": "Schmand", "amount": "1"},
+            {"name": "Magerquark", "amount": "1"},
+            {"name": "Currypulver, mild", "amount": "1"},
+            {"name": "Preiselbeeren aus dem Glas", "amount": "1"},
+        ],
+    )
+    plan_recipe(client, recipe_id, "2026-12-07")
+    with monkeypatch.context() as old_rules:
+        old_rules.setattr("app.services.shopping.suggest_category", lambda _: "Sonstiges")
+        previous = client.get("/api/shopping-lists/2026-12-07").json()["items"]
+        items = {item["name"]: item for item in previous}
+        assert items["Magerquark"]["category"] == "Sonstiges"
+        updated = client.put(
+            "/api/shopping-lists/2026-12-07/items",
+            json={"item_key": items["Schmand"]["item_key"], "category_override": "Vorrat"},
+        )
+        assert updated.status_code == 200
+        manual = client.post(
+            "/api/shopping-lists/2026-12-07/manual",
+            json={"name": "Paprikapulver edelsüß", "category_override": "Kühlung"},
+        )
+        assert manual.status_code == 201
+        automatic_manual = client.post(
+            "/api/shopping-lists/2026-12-07/manual",
+            json={"name": "Pfeffer frisch gemahlen"},
+        )
+        assert automatic_manual.status_code == 201
+
+    response = client.get("/api/shopping-lists/2026-12-07")
+    assert response.status_code == 200
+    result = response.json()
+    assert "Gewürze" in result["categories"]
+    items = {item["name"]: item for item in result["items"]}
+    assert items["Magerquark"]["category"] == "Kühlung"
+    assert items["Currypulver, mild"]["category"] == "Gewürze"
+    assert items["Preiselbeeren aus dem Glas"]["category"] == "Vorrat"
+    assert (items["Schmand"]["category"], items["Schmand"]["category_override"]) == (
+        "Vorrat",
+        "Vorrat",
+    )
+    assert (
+        items["Paprikapulver edelsüß"]["category"],
+        items["Paprikapulver edelsüß"]["category_override"],
+    ) == ("Kühlung", "Kühlung")
+    assert items["Pfeffer frisch gemahlen"]["category"] == "Gewürze"

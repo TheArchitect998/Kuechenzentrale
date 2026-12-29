@@ -55,7 +55,7 @@ function shoppingList(weekStart: string, dates: string[]): ShoppingList {
   return {
     week_start: weekStart,
     selected_dates: dates,
-    categories: ["Obst & Gemüse", "Kühlung", "Vorrat", "Sonstiges"],
+    categories: ["Obst & Gemüse", "Kühlung", "Gewürze", "Vorrat", "Sonstiges"],
     items: [item],
   };
 }
@@ -102,6 +102,35 @@ describe("ShoppingListPage", () => {
         checked: true,
       });
     });
+  });
+
+  it("offers and sorts the spices category", async () => {
+    vi.mocked(getShoppingList).mockImplementation(async (weekStart) => ({
+      ...shoppingList(weekStart, weekDates(weekStart).map(formatDateInput)),
+      items: [
+        item,
+        {
+          ...item,
+          id: "ingredient:2",
+          item_key: "ingredient:2",
+          ingredient_id: 2,
+          name: "Pfeffer",
+          category: "Gewürze",
+        },
+      ],
+    }));
+    renderPage();
+    const categorySelect = await screen.findByRole("combobox", {
+      name: "Kategorie für Pfeffer",
+    });
+    expect(
+      within(categorySelect).getByRole("option", { name: "Gewürze" }),
+    ).toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["Gewürze", "Vorrat"]);
   });
 
   it("adds a manual item with a textual quantity", async () => {

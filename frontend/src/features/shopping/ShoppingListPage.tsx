@@ -91,6 +91,9 @@ function ShoppingListPage() {
     },
     {},
   );
+  const sortedCategories = Object.entries(groupedItems).sort(
+    ([left], [right]) => left.localeCompare(right, "de"),
+  );
   const checkedCount = items.filter((item) => item.checked).length;
   const isLoading = !isCurrentList && !error;
 
@@ -372,7 +375,7 @@ function ShoppingListPage() {
               <p className="empty-state">Keine Einträge in diesem Filter.</p>
             ) : (
               <div className="shopping-groups">
-                {Object.entries(groupedItems).map(
+                {sortedCategories.map(
                   ([category, categoryItems]) => (
                     <section className="shopping-group" key={category}>
                       <h3>{category}</h3>
