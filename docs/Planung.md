@@ -459,9 +459,22 @@ Updates und Neustarts mit echten Nutzdaten stehen noch aus.
 
 ### Etappe 5: Komfortfunktionen
 
-- Bilder, Favoriten und Wochenvorlagen
-- Import/Export und Druckansichten
-- Optional PWA und Offline-Einkaufsliste
+- Optionale Erweiterungen aus `Ideen.md`; Reihenfolge und Umfang sind noch offen
+- Automatisches nächtliches Backup mit Aufbewahrung mehrerer Stände, einer Kopie
+  auf einem anderen Gerät und regelmäßig getesteter Wiederherstellung
+- "Immer da"-Zutaten markieren, damit sie nicht in der Einkaufsliste erscheinen
+- Rezeptbilder, Favoriten und Anzeige zuletzt gekochter Rezepte
+- Wochenvorlagen speichern und wiederverwenden
+- Rezepte per URL importieren: strukturierte `schema.org/Recipe`-Daten auslesen,
+  eine Vorschau vor dem Speichern anzeigen
+- URL-Import auf `http` und `https` begrenzen, interne Netzadressen auch nach
+  Weiterleitungen sperren sowie Antwortgröße und Laufzeit begrenzen
+- Kochmodus mit einem Schritt pro Ansicht, großer Schrift, Timern und
+  eingeschaltetem Display (HTTPS erforderlich)
+- Ladenreihenfolge für Einkaufskategorien passend zum Weg durch den Supermarkt
+- Import/Export und Druckansichten für Rezepte und Einkaufsliste
+- Optional PWA für eine offline lesbare und abhakbare Einkaufsliste mit späterer
+  Synchronisierung (HTTPS erforderlich)
 - Optional Login, falls Zugriff außerhalb des privaten Netzes benötigt wird
 
 ### Etappe 6: Bedienbarer Restore

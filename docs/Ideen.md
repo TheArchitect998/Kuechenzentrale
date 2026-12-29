@@ -1,7 +1,8 @@
 # Ideen für weitere Funktionen
 
-Sammlung möglicher Erweiterungen. Nichts davon ist verbindlich eingeplant;
-die Etappen stehen in `Planung.txt` und `Roadmap.md`.
+Sammlung optionaler Erweiterungen, die in Etappe 5 von
+[Planung.md](Planung.md) eingeordnet sind. Sie sind noch nicht umgesetzt;
+Reihenfolge und Umfang bleiben offen.
 
 ## Zuerst angehen
 
