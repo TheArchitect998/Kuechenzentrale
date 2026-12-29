@@ -430,12 +430,15 @@ Etappe 4: Betrieb und Härtung
 - [x] ARM64-Build und Test auf Raspberry Pi (bisher erfolgreich)
 - [x] Persistentes Volume und automatische Datenbankmigration
 - [x] Backup- und Wiederherstellungsskript
+- [x] Manuelles Backup und Restore auf Raspberry Pi mit der SQLite-Backup-API
+      im Container getestet (nicht mit scripts/database.py)
 - [x] Verbesserte Fehlermeldungen
 - [x] Responsive- und Barrierefreiheitstest
 - [x] Installations- und Updateanleitung
 - [x] Konfliktärmerer Host-Port 8180 als Compose-Standard
 Ergebnis: ARM64-Build und Test auf echter Raspberry-Pi-Hardware bisher erfolgreich;
-weitere Prüfungen von Restore, Updates und Neustarts mit echten Nutzdaten stehen aus.
+manuelles Backup und Restore mit der SQLite-Backup-API ebenfalls erfolgreich.
+Updates und Neustarts mit echten Nutzdaten stehen noch aus.
 
 Etappe 5: Komfortfunktionen
 - Bilder, Favoriten und Wochenvorlagen

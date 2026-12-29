@@ -98,6 +98,94 @@ Starte den App-Dienst nach erfolgreichem Restore wieder. Der Container wendet
 beim Start gegebenenfalls nötige Migrationen an. Behalte das externe Backup,
 bis Rezepte und Wochenplan in der Anwendung geprüft wurden.
 
+## Dockhand ohne lokalen Clone
+
+Wenn die Anwendung über Dockhand bereitgestellt wurde und kein lokaler
+Repository-Clone vorhanden ist, kann die Datenbank direkt im Container mit
+Pythons SQLite-Backup-API gesichert und wiederhergestellt werden. Die folgenden
+Befehle auf dem Docker-Host ausführen. Ersetze `<container>` durch den Namen
+des App-Containers aus Dockhand oder `docker ps`; eine Container-ID ist nicht
+erforderlich.
+
+Zuerst den Containernamen setzen und einen konsistenten Backup-Snapshot im
+persistenten Datenverzeichnis erstellen. Der Snapshot wird anschließend auf
+den Docker-Host kopiert und aus dem Volume entfernt:
+
+```sh
+CONTAINER="<container>"
+BACKUP="$PWD/rezeptplaner-$(date +%Y%m%d-%H%M%S).db"
+BACKUP_NAME="${BACKUP##*/}"
+
+docker exec "$CONTAINER" python -c '
+from contextlib import closing
+from pathlib import Path
+import sqlite3
+import sys
+
+database = Path("/app/data/app.db")
+if not database.is_file():
+    raise FileNotFoundError(f"Application database does not exist: {database}")
+target_path = Path("/app/data") / sys.argv[1]
+with closing(sqlite3.connect(database)) as source:
+    with closing(sqlite3.connect(target_path)) as target:
+        source.backup(target)
+        result = target.execute("PRAGMA integrity_check").fetchone()
+        if result is None or result[0] != "ok":
+            raise RuntimeError(f"Backup integrity check failed: {result}")
+' "$BACKUP_NAME" &&
+  docker cp "$CONTAINER:/app/data/$BACKUP_NAME" "$BACKUP" &&
+  docker exec "$CONTAINER" rm "/app/data/$BACKUP_NAME"
+```
+
+Bewahre die kopierte Datei außerhalb des Raspberry Pi bzw. Docker-Hosts auf.
+Für die Wiederherstellung zuerst den App-Container stoppen. Der folgende
+temporäre Hilfscontainer verwendet dasselbe Image und Volume, prüft die
+Sicherung, erstellt im Volume eine Sicherheitskopie der aktuellen Datenbank
+und stellt die Sicherung über die SQLite-Backup-API wieder her:
+
+```sh
+CONTAINER="<container>"
+BACKUP="$PWD/rezeptplaner-YYYYMMDD-HHMMSS.db"
+IMAGE=$(docker inspect --format '{{.Config.Image}}' "$CONTAINER")
+SAFETY="app.db.before-restore-$(date +%Y%m%d-%H%M%S).db"
+
+docker stop "$CONTAINER" &&
+docker run --rm --volumes-from "$CONTAINER" \
+  -v "$BACKUP:/restore.db:ro" \
+  --entrypoint python "$IMAGE" -c '
+from contextlib import closing
+import sqlite3
+import sys
+
+def verify(connection, label):
+    result = connection.execute("PRAGMA integrity_check").fetchone()
+    if result is None or result[0] != "ok":
+        raise RuntimeError(f"{label} integrity check failed: {result}")
+
+with closing(sqlite3.connect("file:/restore.db?mode=ro", uri=True)) as source:
+    verify(source, "Restore source")
+    with closing(sqlite3.connect("/app/data/app.db")) as current:
+        with closing(sqlite3.connect(f"/app/data/{sys.argv[1]}")) as safety:
+            current.backup(safety)
+            verify(safety, "Pre-restore safety copy")
+        source.backup(current)
+        verify(current, "Restored database")
+print(f"Pre-restore safety copy: /app/data/{sys.argv[1]}")
+' "$SAFETY" &&
+  docker start "$CONTAINER"
+```
+
+Bei erfolgreichem Restore den Health-Endpunkt prüfen, bei Bedarf den Host-Port
+anpassen:
+
+```sh
+curl --fail http://localhost:8180/api/health
+```
+
+Schlägt der Restore fehl, bleibt der App-Container gestoppt. Erst den Fehler
+beheben und die Datenbank prüfen, bevor der Container gestartet wird. Die
+Sicherheitskopie liegt unter dem ausgegebenen Pfad im persistenten Volume.
+
 ## Updates
 
 Vor dem Bauen und Starten eines neuen Containers muss ein erfolgreiches Backup
