@@ -80,7 +80,12 @@ class MealPlanEntry(Base):
     __tablename__ = "meal_plan_entries"
     __table_args__ = (
         CheckConstraint(
-            "meal_type IN ('breakfast', 'lunch', 'dinner')", name="ck_meal_plan_entry_meal_type"
+            "meal_type IN ('breakfast', 'lunch', 'afternoon', 'dinner')",
+            name="ck_meal_plan_entry_meal_type",
+        ),
+        CheckConstraint(
+            "course IS NULL OR course IN ('starter', 'main', 'side', 'dessert')",
+            name="ck_meal_plan_entry_course",
         ),
         CheckConstraint(
             "planned_servings BETWEEN 1 AND 100",
@@ -96,6 +101,7 @@ class MealPlanEntry(Base):
     )
     planned_date: Mapped[date] = mapped_column(Date, nullable=False)
     meal_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    course: Mapped[str | None] = mapped_column(String(20))
     planned_servings: Mapped[int] = mapped_column(Integer, nullable=False)
     notes: Mapped[str | None] = mapped_column(String(1000))
 

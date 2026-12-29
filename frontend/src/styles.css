@@ -1236,6 +1236,12 @@ h1 {
   text-decoration: underline;
 }
 
+.planned-meal-course {
+  color: #5d6758;
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .planned-servings,
 .meal-add-form .form-field {
   display: grid;
@@ -1458,7 +1464,19 @@ h1 {
 
   .planned-meal-actions .text-button,
   .meal-form-actions .text-button {
+    min-height: 44px;
     font-size: 11px;
+  }
+
+  .planned-servings input,
+  .meal-add-form input,
+  .meal-add-form select,
+  .planned-meal-edit input,
+  .planned-meal-edit select,
+  .meal-add-form .button,
+  .planned-meal-edit .button {
+    min-height: 44px;
+    font-size: 16px;
   }
 }
 

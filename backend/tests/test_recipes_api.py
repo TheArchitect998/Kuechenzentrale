@@ -187,6 +187,60 @@ def test_week_plan_requires_monday(client: TestClient) -> None:
     assert response.json()["detail"] == "Der Wochenbeginn muss ein Montag sein."
 
 
+def test_meal_plan_orders_meals_and_courses_and_allows_course_changes(client: TestClient) -> None:
+    recipe = client.post("/api/recipes", json=recipe_data()).json()
+    base = {
+        "recipe_id": recipe["id"],
+        "planned_date": "2026-12-09",
+        "planned_servings": 2,
+    }
+    inputs = [
+        ("dinner", None),
+        ("lunch", None),
+        ("lunch", "dessert"),
+        ("afternoon", None),
+        ("lunch", "side"),
+        ("lunch", "main"),
+        ("breakfast", None),
+        ("lunch", "starter"),
+    ]
+    ids = {}
+    for meal, course in inputs:
+        response = client.post("/api/meal-plan", json={**base, "meal_type": meal, "course": course})
+        assert response.status_code == 201
+        ids[meal, course] = response.json()["id"]
+
+    entries = client.get("/api/meal-plan", params={"week_start": "2026-12-07"}).json()["entries"]
+    assert [(entry["meal_type"], entry["course"]) for entry in entries] == [
+        ("breakfast", None),
+        ("lunch", "starter"),
+        ("lunch", "main"),
+        ("lunch", "side"),
+        ("lunch", "dessert"),
+        ("lunch", None),
+        ("afternoon", None),
+        ("dinner", None),
+    ]
+    changed = client.put(
+        f"/api/meal-plan/{ids['lunch', None]}",
+        json={**base, "meal_type": "lunch", "course": "starter"},
+    )
+    assert changed.status_code == 200
+    assert changed.json()["course"] == "starter"
+    cleared = client.put(
+        f"/api/meal-plan/{ids['lunch', None]}",
+        json={**base, "meal_type": "lunch", "course": None},
+    )
+    assert cleared.status_code == 200
+    assert cleared.json()["course"] is None
+    assert (
+        client.post(
+            "/api/meal-plan", json={**base, "meal_type": "lunch", "course": "invalid"}
+        ).status_code
+        == 422
+    )
+
+
 def test_archive_requires_confirmation_and_keeps_planned_recipe(client: TestClient) -> None:
     recipe = client.post("/api/recipes", json=recipe_data()).json()
     entry = client.post(

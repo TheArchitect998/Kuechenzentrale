@@ -6,6 +6,9 @@ Selbst gehosteter Rezept- und Wochenplaner. Das Projekt ist auf Docker unter
 ## Mit Docker Compose starten
 
 Voraussetzung: Docker Engine oder Docker Desktop mit Docker Compose v2.
+Bei einem Update zuerst ein erfolgreiches Datenbank-Backup erstellen, bevor
+der neue Container gebaut und gestartet wird; Migrationen laufen beim Start.
+Siehe [Backup-Anleitung](docs/installation.md#backup).
 
 ```sh
 docker compose up --build -d
@@ -77,8 +80,12 @@ bei jedem Push und Pull Request gebaut.
 Rezepte lassen sich suchen, ansehen, anlegen, bearbeiten und archivieren.
 Archivierte Rezepte können wiederhergestellt werden; bestehende Planeinträge
 bleiben erhalten und werden als archiviert gekennzeichnet. Der Wochenplan
-unterstützt Frühstück, Mittagessen und Abendessen, Wochenwechsel sowie
-Portionsanpassungen mit neu berechneten Zutatenmengen. Der Wocheneinkauf
+unterstützt Frühstück, Mittagessen, Kaffee & Kuchen (16 Uhr) und Abendessen
+sowie mehrere Rezepte pro Mahlzeit. Pro Eintrag lassen sich Portionen und
+optional Vorspeise, Hauptgang, Beilage oder Nachtisch einstellen. Die Gänge
+werden in dieser Reihenfolge angezeigt, Einträge ohne Gang zuletzt.
+Wochenwechsel und Portionsanpassungen mit neu berechneten Zutatenmengen sind
+ebenfalls möglich. Der Wocheneinkauf
 fasst Zutaten samt Mengen aus geplanten Rezepten zusammen, rechnet gängige
 Masse- und Volumeneinheiten um und zeigt die Herkunft der Positionen. Tage
 können gefiltert, Einträge abgehakt oder angepasst und manuelle Positionen

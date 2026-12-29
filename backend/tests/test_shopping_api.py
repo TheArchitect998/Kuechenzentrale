@@ -128,6 +128,34 @@ def test_shopping_list_sums_compatible_units_and_keeps_text_quantities_separate(
     ]
 
 
+def test_shopping_list_includes_all_courses_and_afternoon_entries(client: TestClient) -> None:
+    first = create_recipe(client, "Suppe", [{"name": "Mehl", "amount": "100", "unit": "g"}])
+    second = create_recipe(client, "Kuchen", [{"name": "Mehl", "amount": "200", "unit": "g"}])
+    for recipe_id, meal, course, servings in [
+        (first, "lunch", "starter", 1),
+        (second, "lunch", "main", 4),
+        (first, "lunch", None, 2),
+        (second, "afternoon", "dessert", 1),
+    ]:
+        response = client.post(
+            "/api/meal-plan",
+            json={
+                "recipe_id": recipe_id,
+                "planned_date": "2026-12-07",
+                "meal_type": meal,
+                "course": course,
+                "planned_servings": servings,
+            },
+        )
+        assert response.status_code == 201
+
+    response = client.get("/api/shopping-lists/2026-12-07")
+    assert response.status_code == 200
+    flour = next(item for item in response.json()["items"] if item["name"] == "Mehl")
+    assert flour["amount"] == "650.000"
+    assert flour["unit"] == "g"
+
+
 def test_shopping_list_filters_days_and_persists_item_and_manual_state(
     client: TestClient,
 ) -> None:

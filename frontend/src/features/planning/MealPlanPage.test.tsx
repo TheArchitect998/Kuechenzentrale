@@ -89,7 +89,7 @@ describe("MealPlanPage", () => {
     });
     expect(
       screen.getAllByRole("button", { name: /Rezept hinzufügen/ }),
-    ).toHaveLength(21);
+    ).toHaveLength(28);
   });
 
   it("adds a recipe to a meal with a chosen serving count", async () => {
@@ -113,9 +113,33 @@ describe("MealPlanPage", () => {
         recipe_id: 7,
         planned_date: initialWeek,
         meal_type: "breakfast",
+        course: null,
         planned_servings: 3,
         notes: null,
       });
+    });
+  });
+
+  it("adds a course to the afternoon meal", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const buttons = await screen.findAllByRole("button", {
+      name: /Rezept hinzufügen/,
+    });
+    await user.click(buttons[2]);
+    await user.selectOptions(
+      await screen.findByRole("combobox", { name: "Rezept" }),
+      "7",
+    );
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Gang (optional)" }),
+      "dessert",
+    );
+    await user.click(screen.getByRole("button", { name: "Einplanen" }));
+    await waitFor(() => {
+      expect(createMealPlanEntry).toHaveBeenCalledWith(
+        expect.objectContaining({ meal_type: "afternoon", course: "dessert" }),
+      );
     });
   });
 
@@ -133,6 +157,7 @@ describe("MealPlanPage", () => {
           recipe_is_archived: false,
           planned_date: weekStart,
           meal_type: "breakfast",
+          course: "side",
           planned_servings: 4,
           notes: null,
           ingredients: [
@@ -162,9 +187,47 @@ describe("MealPlanPage", () => {
         recipe_id: 7,
         planned_date: weekStart,
         meal_type: "breakfast",
+        course: "side",
         planned_servings: 2,
         notes: null,
       });
+    });
+  });
+
+  it("shows and edits an existing course", async () => {
+    const user = userEvent.setup();
+    const weekStart = formatDateInput(mondayOf(new Date()));
+    vi.mocked(getMealPlan).mockResolvedValue({
+      ...emptyWeek(weekStart),
+      entries: [
+        {
+          id: 13,
+          recipe_id: 7,
+          recipe_title: "Gemüsesuppe",
+          recipe_base_servings: 4,
+          recipe_is_archived: false,
+          planned_date: weekStart,
+          meal_type: "lunch",
+          course: "starter",
+          planned_servings: 4,
+          notes: null,
+          ingredients: [],
+        },
+      ],
+    });
+    renderPage();
+    expect(await screen.findByText("Vorspeise")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Bearbeiten" }));
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Gang (optional)" }),
+      "main",
+    );
+    await user.click(screen.getByRole("button", { name: "Speichern" }));
+    await waitFor(() => {
+      expect(updateMealPlanEntry).toHaveBeenCalledWith(
+        13,
+        expect.objectContaining({ course: "main", planned_servings: 4 }),
+      );
     });
   });
 });

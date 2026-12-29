@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.db.session import get_db
@@ -44,6 +44,7 @@ def to_output(entry: MealPlanEntry) -> MealPlanEntryOutput:
         recipe_is_archived=recipe.is_archived,
         planned_date=entry.planned_date,
         meal_type=entry.meal_type,
+        course=entry.course,
         planned_servings=entry.planned_servings,
         notes=entry.notes,
         ingredients=[
@@ -96,7 +97,23 @@ def read_week(
         select(MealPlanEntry)
         .options(*entry_options())
         .where(MealPlanEntry.planned_date.between(week_start, week_end))
-        .order_by(MealPlanEntry.planned_date, MealPlanEntry.meal_type, MealPlanEntry.id)
+        .order_by(
+            MealPlanEntry.planned_date,
+            case(
+                (MealPlanEntry.meal_type == "breakfast", 0),
+                (MealPlanEntry.meal_type == "lunch", 1),
+                (MealPlanEntry.meal_type == "afternoon", 2),
+                else_=3,
+            ),
+            case(
+                (MealPlanEntry.course == "starter", 0),
+                (MealPlanEntry.course == "main", 1),
+                (MealPlanEntry.course == "side", 2),
+                (MealPlanEntry.course == "dessert", 3),
+                else_=4,
+            ),
+            MealPlanEntry.id,
+        )
     ).all()
     return MealPlanWeek(
         week_start=week_start,

@@ -8,6 +8,7 @@ import {
 } from "../../api/mealPlan";
 import { listRecipes } from "../../api/recipes";
 import type {
+  MealCourse,
   MealPlanEntry,
   MealPlanEntryInput,
   MealPlanWeek,
@@ -29,7 +30,15 @@ import {
 const meals: { type: MealType; label: string }[] = [
   { type: "breakfast", label: "Frühstück" },
   { type: "lunch", label: "Mittagessen" },
+  { type: "afternoon", label: "Kaffee & Kuchen (16 Uhr)" },
   { type: "dinner", label: "Abendessen" },
+];
+
+const courses: { type: MealCourse; label: string }[] = [
+  { type: "starter", label: "Vorspeise" },
+  { type: "main", label: "Hauptgang" },
+  { type: "side", label: "Beilage" },
+  { type: "dessert", label: "Nachtisch" },
 ];
 
 function messageFromError(cause: unknown, fallback: string): string {
@@ -52,6 +61,7 @@ function MealPlanPage() {
   const [recipeOptions, setRecipeOptions] = useState<RecipeSummary[]>([]);
   const [selectedRecipeId, setSelectedRecipeId] = useState("");
   const [plannedServings, setPlannedServings] = useState("2");
+  const [course, setCourse] = useState<MealCourse | "">("");
   const [notes, setNotes] = useState("");
 
   const days = useMemo(() => weekDates(weekStart), [weekStart]);
@@ -98,6 +108,7 @@ function MealPlanPage() {
     setRecipeSearch("");
     setSelectedRecipeId("");
     setPlannedServings("2");
+    setCourse("");
     setNotes("");
     setError(null);
   }
@@ -130,6 +141,7 @@ function MealPlanPage() {
         recipe_id: recipe.id,
         planned_date: adding.date,
         meal_type: adding.meal,
+        course: course || null,
         planned_servings: servings,
         notes: notes.trim() || null,
       });
@@ -309,7 +321,7 @@ function MealPlanPage() {
                           </div>
                           {slotEntries.map((entry) => (
                             <MealPlanCard
-                              key={`${entry.id}-${entry.planned_date}-${entry.meal_type}-${entry.planned_servings}-${entry.notes ?? ""}`}
+                              key={`${entry.id}-${entry.planned_date}-${entry.meal_type}-${entry.course ?? ""}-${entry.planned_servings}-${entry.notes ?? ""}`}
                               entry={entry}
                               disabled={saving}
                               onSave={saveEntry}
@@ -369,6 +381,24 @@ function MealPlanPage() {
                                   </Link>
                                 </p>
                               )}
+                              <label className="form-field">
+                                Gang (optional)
+                                <select
+                                  value={course}
+                                  onChange={(event) =>
+                                    setCourse(
+                                      event.target.value as MealCourse | "",
+                                    )
+                                  }
+                                >
+                                  <option value="">Kein Gang</option>
+                                  {courses.map((item) => (
+                                    <option key={item.type} value={item.type}>
+                                      {item.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
                               <label className="form-field">
                                 Portionen
                                 <input
@@ -448,6 +478,7 @@ function MealPlanCard({
   const [editing, setEditing] = useState(false);
   const [plannedDate, setPlannedDate] = useState(entry.planned_date);
   const [mealType, setMealType] = useState<MealType>(entry.meal_type);
+  const [course, setCourse] = useState<MealCourse | "">(entry.course ?? "");
   const [servings, setServings] = useState(String(entry.planned_servings));
   const [notes, setNotes] = useState(entry.notes ?? "");
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -469,6 +500,7 @@ function MealPlanCard({
       recipe_id: entry.recipe_id,
       planned_date: plannedDate,
       meal_type: mealType,
+      course: course || null,
       planned_servings: servingsNumber,
       notes: notes.trim() || null,
     });
@@ -502,6 +534,22 @@ function MealPlanCard({
             {meals.map((meal) => (
               <option key={meal.type} value={meal.type}>
                 {meal.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="form-field">
+          Gang (optional)
+          <select
+            value={course}
+            onChange={(event) =>
+              setCourse(event.target.value as MealCourse | "")
+            }
+          >
+            <option value="">Kein Gang</option>
+            {courses.map((item) => (
+              <option key={item.type} value={item.type}>
+                {item.label}
               </option>
             ))}
           </select>
@@ -558,6 +606,11 @@ function MealPlanCard({
       {entry.recipe_is_archived && (
         <span className="archived-badge">Archiviert</span>
       )}
+      {entry.course && (
+        <span className="planned-meal-course">
+          {courses.find((item) => item.type === entry.course)?.label}
+        </span>
+      )}
       <label className="planned-servings">
         Portionen
         <input
@@ -584,6 +637,7 @@ function MealPlanCard({
                 recipe_id: entry.recipe_id,
                 planned_date: entry.planned_date,
                 meal_type: entry.meal_type,
+                course: entry.course,
                 planned_servings: value,
                 notes: entry.notes,
               });

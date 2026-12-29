@@ -129,7 +129,8 @@ class RecipeDetail(RecipeSummary):
 class MealPlanEntryInput(BaseModel):
     recipe_id: int = Field(ge=1)
     planned_date: date
-    meal_type: Literal["breakfast", "lunch", "dinner"]
+    meal_type: Literal["breakfast", "lunch", "afternoon", "dinner"]
+    course: Literal["starter", "main", "side", "dessert"] | None = None
     planned_servings: int = Field(ge=1, le=100)
     notes: str | None = Field(default=None, max_length=1000)
 
@@ -146,7 +147,8 @@ class MealPlanEntryOutput(BaseModel):
     recipe_base_servings: int
     recipe_is_archived: bool
     planned_date: date
-    meal_type: Literal["breakfast", "lunch", "dinner"]
+    meal_type: Literal["breakfast", "lunch", "afternoon", "dinner"]
+    course: Literal["starter", "main", "side", "dessert"] | None
     planned_servings: int
     notes: str | None
     ingredients: list[RecipeIngredientOutput]

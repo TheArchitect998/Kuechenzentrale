@@ -100,6 +100,14 @@ bis Rezepte und Wochenplan in der Anwendung geprüft wurden.
 
 ## Updates
 
+Vor dem Bauen und Starten eines neuen Containers muss ein erfolgreiches Backup
+vorliegen: Beim Containerstart werden Migrationen automatisch ausgeführt.
+Teste eine Migration bei Bedarf zunächst an einer Kopie der Sicherung, niemals
+an der Originaldatenbank. Die Wochenplanmigration erhält bestehende Einträge
+und setzt ihren Gang auf leer. Ein Downgrade wird verweigert, solange Einträge
+für Kaffee & Kuchen oder mit Gang vorhanden sind; eine Rückkehr kann stattdessen
+über die Wiederherstellung der Sicherung erfolgen.
+
 Sichere zuerst die Datenbank und aktualisiere danach den Quellcode sowie das
 Image:
 

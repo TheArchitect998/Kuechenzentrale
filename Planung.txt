@@ -97,8 +97,9 @@ Rezepte:
 
 Wochenplan:
 - Wochenansicht mit Montag bis Sonntag
-- Je Tag mindestens die Mahlzeiten Frühstück, Mittagessen, Abendessen (man kann auch mahlzeiten leer lassen)
-- Rezept einem Eintrag zuweisen
+- Je Tag Frühstück, Mittagessen, Kaffee & Kuchen (16 Uhr) und Abendessen;
+  Mahlzeiten können leer bleiben oder mehrere Rezepte enthalten
+- Jedem Eintrag optional Vorspeise, Hauptgang, Beilage oder Nachtisch zuweisen
 - Geplante Personenzahl speichern
 - Eintrag bearbeiten, entfernen oder an einen anderen Tag verschieben
 - Zwischen Kalenderwochen wechseln
@@ -256,6 +257,7 @@ meal_plan_entry
 - week_start (immer Montag)
 - day_index (0 bis 6)
 - meal_type
+- course (optional)
 - recipe_id
 - servings
 - note
@@ -574,7 +576,7 @@ Folgende Festlegungen genügen für den MVP:
 - Eine Instanz für einen Haushalt; keine Benutzerverwaltung
 - Deutsch als erste Oberfläche
 - Montag als Beginn der Woche
-- Frühstück, Mittagessen und Abendessen
+- Frühstück, Mittagessen, Kaffee & Kuchen und Abendessen
 - SQLite als Datenbank
 - Ein Zugriff im lokalen Netzwerk
 - Automatische Mengenaggregation nur bei eindeutig kompatiblen Einheiten
