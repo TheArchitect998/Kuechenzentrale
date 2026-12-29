@@ -92,5 +92,6 @@ können gefiltert, Einträge abgehakt oder angepasst und manuelle Positionen
 ergänzt werden. Einkaufskategorien werden automatisch vorgeschlagen und lassen
 sich pro Zutat überschreiben. Automatische Vorschläge nutzen vollständige
 Zutatennamen und bekannte Wortendungen; Zusätze wie „TK“ oder „aus dem Glas“
-werden berücksichtigt. Gewürze bilden eine eigene Einkaufskategorie.
+werden berücksichtigt, häufige vorangestellte Adjektive ignoriert. Gewürze
+bilden eine eigene Einkaufskategorie.
 Manuelle Kategorien haben stets Vorrang.

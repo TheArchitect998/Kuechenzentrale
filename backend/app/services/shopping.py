@@ -61,6 +61,8 @@ _CATEGORY_NAMES: dict[str, set[str]] = {
         "brokkoli",
         "blumenkohl",
         "knoblauch",
+        "knoblauchzehe",
+        "knoblauchzehen",
         "ingwer",
         "zitrone",
         "zitronen",
@@ -239,6 +241,18 @@ _CATEGORY_NAMES: dict[str, set[str]] = {
         "kakaopulver",
         "milchpulver",
         "puddingpulver",
+        "ketchup",
+        "mango-chutney",
+        "cognac",
+        "agavensaft",
+        "backkakao",
+        "mandel",
+        "mandeln",
+        "light muscovado zucker",
+        "mayonnaise",
+        "tafelmeerrettich",
+        "zartbitterschokolade",
+        "zitronensaft",
     },
 }
 
@@ -256,6 +270,11 @@ _CATEGORY_MODIFIERS = (
 )
 _DESCRIPTORS = re.compile(
     r"(?<!\w)(?:frisch\s+gemahlen|frisch|gemahlen|mild|mittelscharf|scharf|edelsüss|edelsuess)(?!\w)"
+)
+_LEADING_ADJECTIVES = re.compile(
+    r"^(?:(?:griechisch|körnig|koernig|frisch|reif|weich|gemahlen|gehackt|gestiftet|"
+    r"geschnitten|gehobelt|mild|scharf|grob|fein|"
+    r"rot|grün|gruen|gelb|weiss|schwarz|braun)(?:e|er|es|en|em)?\s+)+"
 )
 
 _UNIT_ALIASES: dict[str, tuple[str, Decimal, str]] = {}
@@ -305,6 +324,7 @@ def suggest_category(name: str) -> str:
             return category
     cleaned = re.sub(r"\([^)]*\)", " ", normalized).split(",", 1)[0]
     cleaned = normalize_name(_DESCRIPTORS.sub(" ", cleaned))
+    cleaned = _LEADING_ADJECTIVES.sub("", cleaned)
     if cleaned in _CATEGORY_BY_NAME:
         return _CATEGORY_BY_NAME[cleaned]
     if cleaned.endswith("pulver"):
