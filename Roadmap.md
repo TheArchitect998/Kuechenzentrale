@@ -42,9 +42,9 @@ Frameworkwahl ausdrücklich entschieden werden.
 
 ### A. Etappe 4 abschließen
 
-- Auf echter Raspberry-Pi-Hardware starten und Kernabläufe testen.
-- Restore, Updates und Neustarts dort mit echten Nutzdaten prüfen.
-- Die offene Hardware-Prüfung anschließend in `Planung.txt` abhaken.
+- [x] ARM64-Image auf echter Raspberry-Pi-Hardware testen (bisher erfolgreich).
+- [ ] Restore, Updates und Neustarts dort mit echten Nutzdaten prüfen.
+- [x] Erfolgreichen ARM64-Test in `Planung.txt` abhaken.
 
 ### B. Bedienbarer Restore
 

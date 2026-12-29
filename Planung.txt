@@ -427,14 +427,15 @@ Etappe 3: Wocheneinkauf
 Ergebnis [x]: Der Wochenplan erzeugt eine nutzbare Einkaufsliste.
 
 Etappe 4: Betrieb und Härtung
-- [ ] ARM64-Build und Test auf Raspberry Pi (Emulation getestet; Gerätetest offen)
+- [x] ARM64-Build und Test auf Raspberry Pi (bisher erfolgreich)
 - [x] Persistentes Volume und automatische Datenbankmigration
 - [x] Backup- und Wiederherstellungsskript
 - [x] Verbesserte Fehlermeldungen
 - [x] Responsive- und Barrierefreiheitstest
 - [x] Installations- und Updateanleitung
 - [x] Konfliktärmerer Host-Port 8180 als Compose-Standard
-Ergebnis: Offen bis ARM64-Start und Kernabläufe auf echter Raspberry-Pi-Hardware bestätigt sind.
+Ergebnis: ARM64-Build und Test auf echter Raspberry-Pi-Hardware bisher erfolgreich;
+weitere Prüfungen von Restore, Updates und Neustarts mit echten Nutzdaten stehen aus.
 
 Etappe 5: Komfortfunktionen
 - Bilder, Favoriten und Wochenvorlagen
@@ -602,12 +603,15 @@ Version 1 gilt als fertig, wenn:
 17. Empfohlene nächste Schritte
 -------------------------------
 
-1. Diesen Plan als Basis für das leere Projekt bestätigen.
-2. Repository mit Backend-, Frontend- und Docker-Struktur anlegen.
-3. API-Verträge und Datenmodell für Rezepte festschreiben.
-4. Etappe 0 und anschließend Etappe 1 umsetzen und testen.
-5. Nach Etappe 1 die Bedienung auf Smartphone und Tablet mit echten Beispieldaten
-   prüfen, bevor Wochenplan und Einkaufsliste gebaut werden.
-6. Testumgebung auf Docker Desktop amd64 nutzen um Tests durchzuführen, danach erst arm64
-7. Das System früh auf dem Raspberry Pi testen, damit ARM64-Probleme nicht erst
-   am Ende auftauchen.
+1. [x] Diesen Plan als Basis für das leere Projekt bestätigen.
+2. [x] Repository mit Backend-, Frontend- und Docker-Struktur anlegen.
+3. [x] API-Verträge und Datenmodell für Rezepte festschreiben.
+4. [x] Etappe 0 und anschließend Etappe 1 umsetzen und testen.
+5. [ ] Nach Etappe 1 die Bedienung auf Smartphone und Tablet mit echten
+   Beispieldaten prüfen, bevor Wochenplan und Einkaufsliste gebaut werden.
+   Nicht belegt, dass diese Prüfung vor Etappe 2 und 3 erfolgt ist.
+6. [ ] Tests auf Docker Desktop amd64 durchführen, danach erst arm64.
+   Die CI prüft amd64/arm64-Builds und Tests, belegt aber keinen Test mit Docker
+   Desktop auf amd64.
+7. [x] Das System früh auf dem Raspberry Pi testen, damit ARM64-Probleme nicht
+   erst am Ende auftauchen. ARM64-Test bisher erfolgreich.
