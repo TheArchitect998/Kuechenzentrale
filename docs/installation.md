@@ -31,6 +31,11 @@ cd Rezeptplaner
 docker compose up --build -d
 ```
 
+Ist das Repository privat, benötigt Dockhand für den Clone entweder einen
+Deploy Key mit Lesezugriff oder ein Token mit ausreichendem Lesezugriff.
+Zugangsdaten nicht in die Repository-URL oder eingecheckte Konfiguration
+schreiben.
+
 Compose baut das Image passend zur Architektur des Geräts. Die Anwendung ist
 anschließend unter `http://localhost:8180` erreichbar. Auf einem Raspberry Pi
 ersetze `localhost` durch den Hostnamen oder die lokale IP-Adresse des Pi.
@@ -149,6 +154,7 @@ BACKUP="$PWD/rezeptplaner-YYYYMMDD-HHMMSS.db"
 IMAGE=$(docker inspect --format '{{.Config.Image}}' "$CONTAINER")
 SAFETY="app.db.before-restore-$(date +%Y%m%d-%H%M%S).db"
 
+test -f "$BACKUP" &&
 docker stop "$CONTAINER" &&
 docker run --rm --volumes-from "$CONTAINER" \
   -v "$BACKUP:/restore.db:ro" \
@@ -198,6 +204,11 @@ für Kaffee & Kuchen oder mit Gang vorhanden sind; eine Rückkehr kann stattdess
 
 Sichere zuerst die Datenbank und aktualisiere danach den Quellcode sowie das
 Image:
+
+Für Dockhand-Installationen ohne lokalen Clone erstelle das Backup wie im
+Abschnitt [Dockhand ohne lokalen Clone](#dockhand-ohne-lokalen-clone)
+beschrieben. Stelle die Anwendung anschließend in Dockhand erneut bereit und
+aktiviere dabei **„Images beim Bereitstellen bauen“**.
 
 ```sh
 python scripts/database.py backup
