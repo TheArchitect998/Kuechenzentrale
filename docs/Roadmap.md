@@ -2,7 +2,7 @@
 
 ## Zielbild
 
-Der Rezeptplaner soll aus zwei unabhängig nutzbaren Teilen bestehen:
+Der Rezeptplaner soll folgende Betriebsarten unterstützen:
 
 1. **Server:** verwaltet Rezepte, Wochenplan und Einkaufsliste und speichert
    alle Daten zentral. Er kann auf einem Raspberry Pi, einem Linux-Rechner
@@ -40,7 +40,7 @@ Frameworkwahl ausdrücklich entschieden werden.
 
 ## Etappen
 
-### A. Etappe 4 abschließen
+### A. Etappe 4 abgeschlossen
 
 - [x] ARM64-Image auf echter Raspberry-Pi-Hardware testen (bisher erfolgreich).
 - [x] Manuelles Backup und Restore auf dem Raspberry Pi über die SQLite-
@@ -48,8 +48,22 @@ Frameworkwahl ausdrücklich entschieden werden.
 - [x] Updates und Neustarts dort mit echten Nutzdaten prüfen.
 - [x] Erfolgreichen ARM64-Test in `Planung.md` abhaken.
 
+### Komfortfunktionen: aktueller Stand
+
+- [x] Rezepte aus Text- und gescannten PDFs mit lokaler OCR und bearbeitbarer
+  Vorschau importieren.
+- [x] Rezepte mit einem bis fünf Sternen bewerten sowie nach Bewertung filtern
+  und sortieren.
+- [x] Offene Einkaufspositionen der gewählten Tage drucken oder als PDF teilen;
+  ohne unterstützte Teilen-Funktion wird die Datei heruntergeladen.
+- [ ] Automatische Backups und „Immer da“-Zutaten umsetzen.
+- [ ] Weitere optionale Funktionen gemäß [Ideen.md](Ideen.md) prüfen; dazu
+  gehören unter anderem Rezeptbilder, URL-Import und Offline-Einkaufsliste.
+
 ### B. Bedienbarer Restore
 
+- Bereits vorhanden: Datenbank-Backup bei laufendem Dienst sowie ein Restore
+  mit Integritätsprüfung und Sicherheitskopie bei zuvor gestopptem Dienst.
 - `scripts/database.py restore` darf bei laufendem Dienst künftig selbst den
   Wartungsablauf orchestrieren; der Nutzer muss den Dienst nicht vorher
   manuell stoppen.

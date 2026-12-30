@@ -1,8 +1,8 @@
 # Ideen für weitere Funktionen
 
 Sammlung optionaler Erweiterungen, die in Etappe 5 von
-[Planung.md](Planung.md) eingeordnet sind. Sie sind noch nicht umgesetzt;
-Reihenfolge und Umfang bleiben offen.
+[Planung.md](Planung.md) eingeordnet sind. Abgehakte Einträge sind umgesetzt;
+Reihenfolge und Umfang der offenen Einträge bleiben offen.
 
 ## Zuerst angehen
 
@@ -34,9 +34,13 @@ Reihenfolge und Umfang bleiben offen.
 
 ## Rezepte
 
+- [x] **PDF-Import:** Text-PDFs und gescannte PDFs lokal einlesen und eine
+      bearbeitbare Vorschau vor dem Speichern anzeigen.
 - [x] **Sternebewertung:** 1 bis 5 Sterne je Rezept, änderbar und entfernbar,
       „nicht bewertet“ als Standard. Nach Bewertung filtern und sortieren;
       unbewertete Rezepte bleiben zuletzt.
+- [ ] **Rezeptbilder:** Bilder zu Rezepten speichern und anzeigen; Sicherung
+      und Wiederherstellung der Bilder berücksichtigen.
 - [ ] **Import per URL:** strukturierte Daten der Seite auslesen
       (schema.org/Recipe), Vorschau vor dem Speichern wie beim PDF-Import.
 - [ ] **Kochmodus:** ein Schritt pro Ansicht, große Schrift, Timer, Display

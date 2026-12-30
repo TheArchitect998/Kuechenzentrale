@@ -83,6 +83,9 @@ Benutzeroberfläche langfristig umfangreicher und app-ähnlicher werden soll.
 
 ## 4. Umfang der ersten nutzbaren Version (MVP)
 
+Dieser Abschnitt beschreibt den geplanten Umfang; der Umsetzungsstand und
+offene Ergänzungen stehen in Abschnitt 11.
+
 ### Rezepte
 
 - Erstellen, ansehen, bearbeiten und löschen
@@ -121,7 +124,8 @@ Benutzeroberfläche langfristig umfangreicher und app-ähnlicher werden soll.
 
 - Persistente Speicherung in einem Docker-Volume
 - Datenbankschema mit Migrationen
-- Automatisierte Sicherung der Datenbank über ein Skript
+- Manuell ausgelöste Sicherung der Datenbank über ein Skript; zeitgesteuerte
+  Sicherungen sind noch offen
 - Wiederherstellungsanleitung
 - Start über Docker Compose
 - Installationsanleitung für Raspberry Pi und lokales Entwicklungsgerät
@@ -131,7 +135,7 @@ Benutzeroberfläche langfristig umfangreicher und app-ähnlicher werden soll.
 
 - Mehrere Benutzer und komplexe Rollen
 - Gemeinsame Bearbeitung in Echtzeit
-- KI-Funktionen und automatischer Rezeptimport
+- KI-Funktionen und Rezeptimport per URL (PDF-Import ist inzwischen umgesetzt)
 - Nährwertberechnung
 - Native Android- oder iOS-App
 - Internetzugriff über eine fremde Cloud
@@ -143,7 +147,7 @@ Benutzeroberfläche langfristig umfangreicher und app-ähnlicher werden soll.
 - Rezeptbilder und Bildoptimierung
 - Favoriten und zuletzt gekocht
 - Wiederverwendbare Wochenvorlagen
-- Druckansicht für Rezepte und Einkaufsliste
+- Druckansicht für Rezepte (Einkaufsliste bereits umgesetzt)
 - Import und Export der Daten als JSON
 - PWA-Unterstützung für Installation auf dem Startbildschirm
 - Vorratsliste zur Berücksichtigung vorhandener Zutaten
@@ -365,6 +369,9 @@ verständlich.
 
 ## 10. Projektstruktur
 
+Der folgende Entwurf zeigt die ursprünglich vorgesehene Struktur; tatsächlich
+werden Frontend und Backend mit `docker/Dockerfile` in einem Image gebaut.
+
 ```text
 rezept-planer/
   backend/
@@ -454,35 +461,44 @@ Ergebnis [x]: Der Wochenplan erzeugt eine nutzbare Einkaufsliste.
 - [x] Konfliktärmerer Host-Port 8180 als Compose-Standard
 - [x] Updates und Neustarts mit echten Nutzdaten auf dem Raspberry Pi geprüft
 
-Ergebnis: ARM64-Build, Backup und Restore mit der SQLite-Backup-API sowie Updates
+Ergebnis [x]: ARM64-Build, Backup und Restore mit der SQLite-Backup-API sowie Updates
 und Neustarts mit echten Nutzdaten auf dem Raspberry Pi erfolgreich geprüft.
 
 ### Etappe 5: Komfortfunktionen
 
-- Optionale Erweiterungen aus `Ideen.md`; Reihenfolge und Umfang sind noch offen
-- Automatisches nächtliches Backup mit Aufbewahrung mehrerer Stände, einer Kopie
+Optionale Erweiterungen aus [Ideen.md](Ideen.md); Reihenfolge und Umfang der
+offenen Punkte sind noch nicht festgelegt.
+
+- [x] PDF-Import für Text- und gescannte PDFs mit lokaler OCR und bearbeitbarer
+  Vorschau vor dem Speichern
+- [x] Sternebewertung von Rezepten mit Filter und Sortierung
+- [x] Einkaufsliste für ausgewählte Tage drucken oder als PDF teilen
+- [ ] Automatisches nächtliches Backup mit Aufbewahrung mehrerer Stände, einer Kopie
   auf einem anderen Gerät und regelmäßig getesteter Wiederherstellung
-- "Immer da"-Zutaten markieren, damit sie nicht in der Einkaufsliste erscheinen
-- Rezeptbilder, Favoriten und Anzeige zuletzt gekochter Rezepte
-- Wochenvorlagen speichern und wiederverwenden
-- Rezepte per URL importieren: strukturierte `schema.org/Recipe`-Daten auslesen,
+- [ ] "Immer da"-Zutaten markieren, damit sie nicht in der Einkaufsliste erscheinen
+- [ ] Rezeptbilder, Favoriten und Anzeige zuletzt gekochter Rezepte
+- [ ] Wochenvorlagen speichern und wiederverwenden
+- [ ] Rezepte per URL importieren: strukturierte `schema.org/Recipe`-Daten auslesen,
   eine Vorschau vor dem Speichern anzeigen
-- URL-Import auf `http` und `https` begrenzen, interne Netzadressen auch nach
+- [ ] URL-Import auf `http` und `https` begrenzen, interne Netzadressen auch nach
   Weiterleitungen sperren sowie Antwortgröße und Laufzeit begrenzen
-- Kochmodus mit einem Schritt pro Ansicht, großer Schrift, Timern und
+- [ ] Kochmodus mit einem Schritt pro Ansicht, großer Schrift, Timern und
   eingeschaltetem Display (HTTPS erforderlich)
-- Ladenreihenfolge für Einkaufskategorien passend zum Weg durch den Supermarkt
-- Import/Export und Druckansichten für Rezepte und Einkaufsliste
-- Optional PWA für eine offline lesbare und abhakbare Einkaufsliste mit späterer
+- [ ] Ladenreihenfolge für Einkaufskategorien passend zum Weg durch den Supermarkt
+- [ ] Import/Export für Rezepte und Einkaufsliste sowie Druckansicht für Rezepte
+- [ ] Optional PWA für eine offline lesbare und abhakbare Einkaufsliste mit späterer
   Synchronisierung (HTTPS erforderlich)
-- Optional Login, falls Zugriff außerhalb des privaten Netzes benötigt wird
+- [ ] Optional Login, falls Zugriff außerhalb des privaten Netzes benötigt wird
 
 ### Etappe 6: Bedienbarer Restore
 
-- Restore auslösen können, während der App-Dienst zunächst läuft
-- Vorab-Sicherung erstellen, Dienst kontrolliert stoppen, Restore validieren und Dienst wieder starten
-- Fehlerpfad mit Rollback und anschließender Health-Prüfung absichern
-- Kurze Wartungsunterbrechung klar anzeigen; unterbrechungsfreier Restore ist ein separates Ziel
+- [x] Bei gestopptem Dienst Restore validieren und geprüfte Sicherheitskopie
+  der bisherigen Datenbank erstellen
+- [ ] Restore auslösen können, während der App-Dienst zunächst läuft
+- [ ] Dienst kontrolliert stoppen und nach dem Restore wieder starten
+- [ ] Fehlerpfad mit Rollback und anschließender Health-Prüfung absichern
+- [ ] Kurze Wartungsunterbrechung klar anzeigen; unterbrechungsfreier Restore
+  ist ein separates Ziel
 
 ### Etappe 7: Plattform- und Client-Architektur
 
@@ -560,17 +576,18 @@ Der bevorzugte Aufbau ist ein Docker-Compose-Dienst mit:
 
 ### Produktionsdaten
 
-- SQLite-Datei unter /app/data/app.db
-- Hochgeladene Bilder unter /app/data/images
+- SQLite-Datei unter /app/data/app.db im persistenten Volume
+- Rezeptbilder und ihre Speicherung sind noch nicht implementiert
 - Niemals Daten direkt in das Container-Image schreiben
 
 ### Beispiel für den Betrieb
 
 1. Repository auf dem Raspberry Pi mit `git pull` aktualisieren.
 2. Mit `docker compose up --build -d` neu bauen und starten.
-3. Alternativ den Stack in Dockhand neu bereitstellen.
-4. Status mit `docker compose ps` prüfen.
-5. Im Browser `http://raspberrypi:8180` aufrufen.
+3. Status mit `docker compose ps` prüfen.
+4. Im Browser `http://raspberrypi:8180` aufrufen.
+
+Alternativ den Stack in Dockhand neu bereitstellen und dabei das Image bauen.
 
 ### Für verlässliche ARM64-Images
 
@@ -609,7 +626,7 @@ Falls Zugriff über das Internet gewünscht ist:
 
 ### Regelmäßige Sicherung
 
-- Tägliche Kopie der SQLite-Datenbank und der Bilder
+- Tägliche Kopie der SQLite-Datenbank; Bilder einbeziehen, sobald unterstützt
 - Sicherung vor Updates
 - Eine Kopie außerhalb des Raspberry Pi
 - Wiederherstellung regelmäßig testen
@@ -644,6 +661,8 @@ Falls Zugriff über das Internet gewünscht ist:
 
 ## 17. Empfohlene nächste Schritte
 
+Die folgenden ursprünglichen Schritte bleiben als Projektverlauf erhalten:
+
 1. [x] Diesen Plan als Basis für das leere Projekt bestätigen.
 2. [x] Repository mit Backend-, Frontend- und Docker-Struktur anlegen.
 3. [x] API-Verträge und Datenmodell für Rezepte festschreiben.
@@ -656,3 +675,6 @@ Falls Zugriff über das Internet gewünscht ist:
    Desktop auf amd64.
 7. [x] Das System früh auf dem Raspberry Pi testen, damit ARM64-Probleme nicht
    erst am Ende auftauchen. ARM64-Test bisher erfolgreich.
+
+Aktuelle offene Vorhaben stehen in Etappe 5 und 6 sowie in
+[Roadmap.md](Roadmap.md) und [Ideen.md](Ideen.md).
