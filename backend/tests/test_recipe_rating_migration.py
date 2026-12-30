@@ -33,6 +33,10 @@ def test_recipe_rating_migration_preserves_existing_recipes(tmp_path, monkeypatc
 
     with sqlite3.connect(database) as connection:
         assert connection.execute(
+            "SELECT id, is_favorite, last_cooked_at, image_content_type, image_data "
+            "FROM recipes ORDER BY id"
+        ).fetchall() == [(7, 0, None, None, None), (8, 0, None, None, None)]
+        assert connection.execute(
             "SELECT id, title, rating FROM recipes ORDER BY id"
         ).fetchall() == [(7, "Suppe", None), (8, "Salat", None)]
         assert connection.execute("PRAGMA integrity_check").fetchone() == ("ok",)

@@ -1,9 +1,11 @@
 from collections.abc import Iterator
 from datetime import date
 from decimal import Decimal
+from io import BytesIO
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
@@ -161,6 +163,60 @@ def test_recipe_rating_can_be_set_cleared_filtered_and_sorted(client: TestClient
     assert cleared.json()["rating"] is None
     assert client.put(f"/api/recipes/{three['id']}/rating", json={"rating": 0}).status_code == 422
     assert client.put(f"/api/recipes/{three['id']}/rating", json={"rating": 6}).status_code == 422
+
+
+def test_favorites_and_last_cooked_are_persistent_and_filterable(client: TestClient) -> None:
+    first = client.post("/api/recipes", json=recipe_data("Erstes")).json()
+    second = client.post("/api/recipes", json=recipe_data("Zweites")).json()
+    assert first["is_favorite"] is False
+    assert first["last_cooked_at"] is None
+    assert client.put(f"/api/recipes/{first['id']}/favorite", json={"is_favorite": True}).json()[
+        "is_favorite"
+    ]
+    assert client.post(f"/api/recipes/{second['id']}/cooked").json()["last_cooked_at"]
+    assert client.post(f"/api/recipes/{first['id']}/cooked").json()["last_cooked_at"]
+    favorites = client.get("/api/recipes", params={"favorite": True}).json()
+    assert favorites["total"] == 1
+    assert favorites["items"][0]["id"] == first["id"]
+    recent = client.get("/api/recipes", params={"sort_by": "last_cooked"}).json()["items"]
+    assert [item["id"] for item in recent] == [first["id"], second["id"]]
+    assert not client.put(
+        f"/api/recipes/{first['id']}/favorite", json={"is_favorite": False}
+    ).json()["is_favorite"]
+
+
+def test_recipe_image_upload_replacement_validation_and_removal(client: TestClient) -> None:
+    recipe_id = client.post("/api/recipes", json=recipe_data()).json()["id"]
+    url = f"/api/recipes/{recipe_id}/image"
+    assert client.get(url).status_code == 404
+    buffer = BytesIO()
+    Image.new("RGB", (2, 2), "red").save(buffer, format="PNG")
+    image = buffer.getvalue()
+    uploaded = client.put(url, files={"file": ("image.png", image, "image/png")})
+    assert uploaded.status_code == 200
+    assert uploaded.json()["has_image"]
+    assert client.get(url).content == image
+    assert client.get(url).headers["content-type"] == "image/png"
+    assert client.put(url, files={"file": ("bad.png", b"bad", "image/png")}).status_code == 422
+    assert (
+        client.put(
+            url, files={"file": ("large.png", b"x" * (5 * 1024 * 1024 + 1), "image/png")}
+        ).status_code
+        == 413
+    )
+    assert client.get(url).content == image
+    replacement = BytesIO()
+    Image.new("RGB", (2, 2), "blue").save(replacement, format="JPEG")
+    assert (
+        client.put(
+            url, files={"file": ("image.jpg", replacement.getvalue(), "image/jpeg")}
+        ).status_code
+        == 200
+    )
+    assert client.get(url).content == replacement.getvalue()
+    assert client.get(url).headers["content-type"] == "image/jpeg"
+    assert not client.delete(url).json()["has_image"]
+    assert client.get(url).status_code == 404
 
 
 def test_stale_recipe_version_returns_conflict(client: TestClient) -> None:

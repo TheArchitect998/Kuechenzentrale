@@ -11,6 +11,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     Numeric,
     String,
     Table,
@@ -55,6 +56,10 @@ class Recipe(Base):
     preparation_minutes: Mapped[int | None] = mapped_column(Integer)
     cooking_minutes: Mapped[int | None] = mapped_column(Integer)
     rating: Mapped[int | None] = mapped_column(Integer)
+    is_favorite: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    last_cooked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    image_content_type: Mapped[str | None] = mapped_column(String(20))
+    image_data: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.current_timestamp()
     )

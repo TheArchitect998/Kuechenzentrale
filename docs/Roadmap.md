@@ -54,11 +54,14 @@ Frameworkwahl ausdrücklich entschieden werden.
   Vorschau importieren.
 - [x] Rezepte mit einem bis fünf Sternen bewerten sowie nach Bewertung filtern
   und sortieren.
+- [x] Rezeptbilder, Favoriten und Anzeige zuletzt gekochter Rezepte.
 - [x] Offene Einkaufspositionen der gewählten Tage drucken oder als PDF teilen;
   ohne unterstützte Teilen-Funktion wird die Datei heruntergeladen.
 - [ ] Automatische Backups und „Immer da“-Zutaten umsetzen.
+- [ ] Wochenvorlagen speichern und später wiederverwenden; die Umsetzung ist
+  ausdrücklich auf einen späteren Zeitpunkt verschoben.
 - [ ] Weitere optionale Funktionen gemäß [Ideen.md](Ideen.md) prüfen; dazu
-  gehören unter anderem Rezeptbilder, URL-Import und Offline-Einkaufsliste.
+  gehören unter anderem URL-Import und Offline-Einkaufsliste.
 
 ### B. Bedienbarer Restore
 

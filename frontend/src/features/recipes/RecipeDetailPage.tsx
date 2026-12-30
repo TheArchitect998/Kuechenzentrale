@@ -3,12 +3,17 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ApiError,
   archiveRecipe,
+  deleteRecipeImage,
+  favoriteRecipe,
   getRecipe,
+  markRecipeCooked,
   rateRecipe,
   restoreRecipe,
+  uploadRecipeImage,
 } from "../../api/recipes";
 import type { RecipeDetail } from "../../types/recipe";
 import { formatAmount } from "../../utils/formatAmount";
+import { formatCookedDate } from "../../utils/formatCookedDate";
 import RecipeRating from "./RecipeRating";
 
 function RecipeDetailPage() {
@@ -17,6 +22,7 @@ function RecipeDetailPage() {
   const [recipe, setRecipe] = useState<RecipeDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [updatingArchive, setUpdatingArchive] = useState(false);
+  const [updatingDetails, setUpdatingDetails] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -108,6 +114,20 @@ function RecipeDetailPage() {
     }
   }
 
+  async function updateDetails(action: () => Promise<RecipeDetail>) {
+    setUpdatingDetails(true);
+    setError(null);
+    try {
+      setRecipe(await action());
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Änderung fehlgeschlagen.",
+      );
+    } finally {
+      setUpdatingDetails(false);
+    }
+  }
+
   if (error && !recipe) {
     return (
       <p className="form-message form-message-error" role="alert">
@@ -138,6 +158,9 @@ function RecipeDetailPage() {
           <h1>{recipe.title}</h1>
           {recipe.description && <p className="intro">{recipe.description}</p>}
           <RecipeRating rating={recipe.rating} onChange={changeRating} />
+          {recipe.last_cooked_at && (
+            <p>Zuletzt gekocht: {formatCookedDate(recipe.last_cooked_at)}</p>
+          )}
           {recipe.is_archived && (
             <p className="archived-notice">
               Dieses Rezept ist archiviert. Bestehende Wochenplaneinträge
@@ -146,6 +169,27 @@ function RecipeDetailPage() {
           )}
         </div>
         <div className="recipe-detail-actions">
+          <button
+            className="button button-secondary"
+            type="button"
+            disabled={updatingDetails}
+            aria-pressed={recipe.is_favorite}
+            onClick={() =>
+              updateDetails(() =>
+                favoriteRecipe(recipe.id, !recipe.is_favorite),
+              )
+            }
+          >
+            {recipe.is_favorite ? "Favorit entfernen" : "Als Favorit markieren"}
+          </button>
+          <button
+            className="button button-secondary"
+            type="button"
+            disabled={updatingDetails}
+            onClick={() => updateDetails(() => markRecipeCooked(recipe.id))}
+          >
+            Als gekocht markieren
+          </button>
           {recipe.is_archived ? (
             <button
               className="button button-primary"
@@ -181,6 +225,41 @@ function RecipeDetailPage() {
           {error}
         </p>
       )}
+
+      <section className="recipe-image-section" aria-label="Rezeptbild">
+        {recipe.has_image && (
+          <img
+            className="recipe-detail-image"
+            src={`/api/recipes/${recipe.id}/image?v=${recipe.version}`}
+            alt={`Bild von ${recipe.title}`}
+          />
+        )}
+        <label>
+          {recipe.has_image ? "Bild ersetzen" : "Bild hinzufügen"} (JPEG, PNG
+          oder WebP; max. 5 MB und 20 Megapixel)
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={updatingDetails}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (file)
+                void updateDetails(() => uploadRecipeImage(recipe.id, file));
+            }}
+          />
+        </label>
+        {recipe.has_image && (
+          <button
+            className="button button-secondary"
+            type="button"
+            disabled={updatingDetails}
+            onClick={() => updateDetails(() => deleteRecipeImage(recipe.id))}
+          >
+            Bild entfernen
+          </button>
+        )}
+      </section>
 
       <div className="recipe-facts">
         <span>

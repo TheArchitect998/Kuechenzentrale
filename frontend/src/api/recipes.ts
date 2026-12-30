@@ -92,6 +92,7 @@ export function listRecipes(
   ratingFilter?: RecipeRatingFilter,
   sortBy: RecipeSortBy = "updated",
   sortOrder: RecipeSortOrder = "desc",
+  favorite = false,
 ): Promise<RecipePage> {
   const params = new URLSearchParams({
     page: String(page),
@@ -113,6 +114,9 @@ export function listRecipes(
     params.set("unrated", "true");
   } else if (ratingFilter !== undefined) {
     params.set("rating", String(ratingFilter));
+  }
+  if (favorite) {
+    params.set("favorite", "true");
   }
   if (sortBy !== "updated") {
     params.set("sort_by", sortBy);
@@ -144,6 +148,44 @@ export function rateRecipe(
     method: "PUT",
     body: JSON.stringify({ rating }),
   });
+}
+
+export function favoriteRecipe(
+  id: number,
+  isFavorite: boolean,
+): Promise<RecipeDetail> {
+  return request(`/recipes/${id}/favorite`, {
+    method: "PUT",
+    body: JSON.stringify({ is_favorite: isFavorite }),
+  });
+}
+
+export function markRecipeCooked(id: number): Promise<RecipeDetail> {
+  return request(`/recipes/${id}/cooked`, { method: "POST" });
+}
+
+export async function uploadRecipeImage(
+  id: number,
+  file: File,
+): Promise<RecipeDetail> {
+  const body = new FormData();
+  body.append("file", file);
+  const response = await fetch(`/api/recipes/${id}/image`, {
+    method: "PUT",
+    headers: { Accept: "application/json" },
+    body,
+  });
+  if (!response.ok) {
+    throw await apiErrorFromResponse(
+      response,
+      "Das Bild konnte nicht gespeichert werden.",
+    );
+  }
+  return (await response.json()) as RecipeDetail;
+}
+
+export function deleteRecipeImage(id: number): Promise<RecipeDetail> {
+  return request(`/recipes/${id}/image`, { method: "DELETE" });
 }
 
 export function createRecipe(recipe: RecipeInput): Promise<RecipeDetail> {

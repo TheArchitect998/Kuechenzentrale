@@ -97,6 +97,10 @@ class RecipeRatingUpdate(BaseModel):
     rating: int | None = Field(ge=1, le=5)
 
 
+class RecipeFavoriteUpdate(BaseModel):
+    is_favorite: bool
+
+
 class RecipeIngredientOutput(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -116,6 +120,9 @@ class RecipeSummary(BaseModel):
     preparation_minutes: int | None
     cooking_minutes: int | None
     rating: int | None
+    is_favorite: bool
+    last_cooked_at: datetime | None
+    has_image: bool
     categories: list[str]
     tags: list[str]
     ingredient_names: list[str]

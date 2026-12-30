@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { listRecipeLabels, listRecipes, rateRecipe } from "../../api/recipes";
 import type { RecipePage } from "../../types/recipe";
+import { formatCookedDate } from "../../utils/formatCookedDate";
 import RecipeRating from "./RecipeRating";
 
 type RatingFilter = "all" | "unrated" | "1" | "2" | "3" | "4" | "5";
-type RecipeSort = "updated" | "rating-desc" | "rating-asc";
+type RecipeSort = "updated" | "rating-desc" | "rating-asc" | "last_cooked";
 
 function parseRatingFilter(value: string): RatingFilter | null {
   switch (value) {
@@ -27,6 +28,7 @@ function parseRecipeSort(value: string): RecipeSort | null {
     case "updated":
     case "rating-desc":
     case "rating-asc":
+    case "last_cooked":
       return value;
     default:
       return null;
@@ -40,6 +42,7 @@ function RecipeListPage({ archived = false }: { archived?: boolean }) {
   const [tag, setTag] = useState("");
   const [ratingFilter, setRatingFilter] = useState<RatingFilter>("all");
   const [sort, setSort] = useState<RecipeSort>("updated");
+  const [favorite, setFavorite] = useState(false);
   const [categories, setCategories] = useState<string[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [result, setResult] = useState<RecipePage | null>(null);
@@ -54,7 +57,8 @@ function RecipeListPage({ archived = false }: { archived?: boolean }) {
         : ratingFilter === "unrated"
           ? ratingFilter
           : Number(ratingFilter);
-    const sortBy = sort === "updated" ? "updated" : "rating";
+    const sortBy =
+      sort === "updated" || sort === "last_cooked" ? sort : "rating";
     const sortOrder = sort === "rating-asc" ? "asc" : "desc";
     listRecipes(
       search,
@@ -67,6 +71,7 @@ function RecipeListPage({ archived = false }: { archived?: boolean }) {
       filter,
       sortBy,
       sortOrder,
+      favorite,
     )
       .then((data) => {
         setResult(data);
@@ -82,7 +87,7 @@ function RecipeListPage({ archived = false }: { archived?: boolean }) {
         }
       });
     return () => controller.abort();
-  }, [search, page, category, tag, ratingFilter, sort, archived]);
+  }, [search, page, category, tag, ratingFilter, sort, archived, favorite]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -184,6 +189,19 @@ function RecipeListPage({ archived = false }: { archived?: boolean }) {
 
       <div className="recipe-filters">
         <label>
+          Favoriten
+          <select
+            value={favorite ? "yes" : "all"}
+            onChange={(event) => {
+              setFavorite(event.currentTarget.value === "yes");
+              setPage(1);
+            }}
+          >
+            <option value="all">Alle Rezepte</option>
+            <option value="yes">Nur Favoriten</option>
+          </select>
+        </label>
+        <label>
           Kategorie
           <select
             value={category}
@@ -253,6 +271,7 @@ function RecipeListPage({ archived = false }: { archived?: boolean }) {
             }}
           >
             <option value="updated">Zuletzt geändert</option>
+            <option value="last_cooked">Zuletzt gekocht</option>
             <option value="rating-desc">Bewertung: höchste zuerst</option>
             <option value="rating-asc">Bewertung: niedrigste zuerst</option>
           </select>
@@ -275,15 +294,15 @@ function RecipeListPage({ archived = false }: { archived?: boolean }) {
       {result && result.items.length === 0 && (
         <div className="empty-state">
           <h2>
-            {search
+            {search || favorite
               ? "Keine passenden Rezepte"
               : archived
                 ? "Das Archiv ist noch leer"
                 : "Deine Sammlung ist noch leer"}
           </h2>
           <p>
-            {search
-              ? "Versuche einen anderen Suchbegriff."
+            {search || favorite
+              ? "Ändere deine Suche oder Filter."
               : archived
                 ? "Archivierte Rezepte erscheinen hier."
                 : "Lege dein erstes Rezept an, damit du es später schnell wiederfindest."}
@@ -296,6 +315,13 @@ function RecipeListPage({ archived = false }: { archived?: boolean }) {
           <div className="recipe-grid">
             {result.items.map((recipe) => (
               <article className="recipe-card" key={recipe.id}>
+                {recipe.has_image && (
+                  <img
+                    className="recipe-card-image"
+                    src={`/api/recipes/${recipe.id}/image?v=${recipe.version}`}
+                    alt=""
+                  />
+                )}
                 <div className="recipe-card-top">
                   <span className="recipe-card-mark" aria-hidden="true">
                     R
@@ -307,6 +333,12 @@ function RecipeListPage({ archived = false }: { archived?: boolean }) {
                 <h2>
                   <Link to={`/rezepte/${recipe.id}`}>{recipe.title}</Link>
                 </h2>
+                {recipe.is_favorite && <span>♥ Favorit</span>}
+                {recipe.last_cooked_at && (
+                  <span>
+                    Zuletzt gekocht: {formatCookedDate(recipe.last_cooked_at)}
+                  </span>
+                )}
                 <p className="recipe-card-description">
                   {recipe.description ||
                     recipe.ingredient_names.join(" · ") ||

@@ -15,6 +15,9 @@ export interface RecipeSummary {
   preparation_minutes: number | null;
   cooking_minutes: number | null;
   rating: number | null;
+  is_favorite: boolean;
+  last_cooked_at: string | null;
+  has_image: boolean;
   categories: string[];
   tags: string[];
   ingredient_names: string[];
@@ -63,7 +66,7 @@ export interface RecipePage {
 }
 
 export type RecipeRatingFilter = number | "unrated";
-export type RecipeSortBy = "updated" | "rating";
+export type RecipeSortBy = "updated" | "rating" | "last_cooked";
 export type RecipeSortOrder = "asc" | "desc";
 
 export interface RecipeImportPreview {

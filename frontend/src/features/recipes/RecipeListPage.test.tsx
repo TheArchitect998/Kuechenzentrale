@@ -21,6 +21,9 @@ const recipe: RecipeSummary = {
   preparation_minutes: 10,
   cooking_minutes: 20,
   rating: null,
+  is_favorite: false,
+  last_cooked_at: null,
+  has_image: false,
   categories: [],
   tags: [],
   ingredient_names: ["Karotten"],
@@ -96,6 +99,7 @@ describe("RecipeListPage ratings", () => {
         "unrated",
         "updated",
         "desc",
+        false,
       ),
     );
     await user.selectOptions(
@@ -114,6 +118,36 @@ describe("RecipeListPage ratings", () => {
         "unrated",
         "rating",
         "asc",
+        false,
+      ),
+    );
+  });
+
+  it("requests favorite recipes ordered by the last cooking time", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole("heading", { name: "Gemüsesuppe" });
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Favoriten" }),
+      "yes",
+    );
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Sortierung" }),
+      "last_cooked",
+    );
+    await waitFor(() =>
+      expect(listRecipes).toHaveBeenLastCalledWith(
+        "",
+        1,
+        "",
+        "",
+        expect.any(AbortSignal),
+        24,
+        false,
+        undefined,
+        "last_cooked",
+        "desc",
+        true,
       ),
     );
   });

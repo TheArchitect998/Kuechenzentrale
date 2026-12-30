@@ -101,3 +101,9 @@ heruntergeladen.
 Rezepte können mit einem bis fünf Sternen bewertet werden. Bewertungen lassen
 sich ändern oder entfernen; Rezepte können danach gefiltert und sortiert
 werden, unbewertete Rezepte bleiben bei der Bewertungssortierung zuletzt.
+In der Rezeptansicht lassen sich Bilder (JPEG, PNG oder WebP, höchstens 5 MB
+und 20 Megapixel)
+hinzufügen, ersetzen und entfernen. Bilder liegen in der Datenbank und sind im
+Datenbank-Backup enthalten. Rezepte können als Favorit und ausdrücklich als
+gekocht markiert werden; die Übersicht bietet einen Favoritenfilter und eine
+Sortierung nach dem letzten Kochzeitpunkt.

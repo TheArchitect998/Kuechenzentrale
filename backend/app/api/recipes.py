@@ -1,6 +1,9 @@
+from datetime import UTC, datetime
+from io import BytesIO
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
+from PIL import Image, UnidentifiedImageError
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
@@ -15,6 +18,7 @@ from app.schemas.recipe import (
     NamePage,
     RecipeCreate,
     RecipeDetail,
+    RecipeFavoriteUpdate,
     RecipeIngredientOutput,
     RecipePage,
     RecipeRatingUpdate,
@@ -54,6 +58,9 @@ def to_summary(recipe: Recipe) -> RecipeSummary:
         preparation_minutes=recipe.preparation_minutes,
         cooking_minutes=recipe.cooking_minutes,
         rating=recipe.rating,
+        is_favorite=recipe.is_favorite,
+        last_cooked_at=recipe.last_cooked_at,
+        has_image=recipe.image_content_type is not None,
         categories=[category.name for category in recipe.categories],
         tags=[tag.name for tag in recipe.tags],
         ingredient_names=[item.ingredient.name for item in recipe.ingredients],
@@ -116,7 +123,8 @@ def list_recipes(
     tag: str | None = Query(default=None, max_length=100),
     rating: int | None = Query(default=None, ge=1, le=5),
     unrated: bool = Query(default=False),
-    sort_by: Literal["updated", "rating"] = Query(default="updated"),
+    favorite: bool = Query(default=False),
+    sort_by: Literal["updated", "rating", "last_cooked"] = Query(default="updated"),
     sort_order: Literal["asc", "desc"] = Query(default="desc"),
     archived: bool = Query(default=False),
     page: int = Query(default=1, ge=1),
@@ -157,10 +165,22 @@ def list_recipes(
         statement = statement.where(Recipe.rating.is_(None))
         count_statement = count_statement.where(Recipe.rating.is_(None))
 
+    if favorite:
+        statement = statement.where(Recipe.is_favorite.is_(True))
+        count_statement = count_statement.where(Recipe.is_favorite.is_(True))
+
     total = db.scalar(count_statement) or 0
-    ordering = [Recipe.rating.is_(None).asc()]
+    ordering = []
     if sort_by == "rating":
+        ordering.append(Recipe.rating.is_(None).asc())
         ordering.append(Recipe.rating.desc() if sort_order == "desc" else Recipe.rating.asc())
+    elif sort_by == "last_cooked":
+        ordering.append(Recipe.last_cooked_at.is_(None).asc())
+        ordering.append(
+            Recipe.last_cooked_at.desc() if sort_order == "desc" else Recipe.last_cooked_at.asc()
+        )
+    else:
+        ordering.append(Recipe.rating.is_(None).asc())
     ordering.extend((Recipe.updated_at.desc(), Recipe.id.desc()))
     recipes = db.scalars(
         statement.distinct()
@@ -189,6 +209,71 @@ def create_recipe(data: RecipeCreate, db: Session = Depends(get_db)) -> RecipeDe
 
 @router.get("/recipes/{recipe_id}", response_model=RecipeDetail)
 def read_recipe(recipe_id: int, db: Session = Depends(get_db)) -> RecipeDetail:
+    return to_detail(get_recipe(db, recipe_id))
+
+
+@router.put("/recipes/{recipe_id}/favorite", response_model=RecipeDetail)
+def update_favorite(
+    recipe_id: int, data: RecipeFavoriteUpdate, db: Session = Depends(get_db)
+) -> RecipeDetail:
+    recipe = get_recipe(db, recipe_id)
+    recipe.is_favorite = data.is_favorite
+    save_or_conflict(db)
+    return to_detail(get_recipe(db, recipe_id))
+
+
+@router.post("/recipes/{recipe_id}/cooked", response_model=RecipeDetail)
+def mark_cooked(recipe_id: int, db: Session = Depends(get_db)) -> RecipeDetail:
+    recipe = get_recipe(db, recipe_id)
+    recipe.last_cooked_at = datetime.now(UTC)
+    save_or_conflict(db)
+    return to_detail(get_recipe(db, recipe_id))
+
+
+@router.get("/recipes/{recipe_id}/image")
+def read_recipe_image(recipe_id: int, db: Session = Depends(get_db)) -> Response:
+    recipe = get_recipe(db, recipe_id)
+    if recipe.image_data is None or recipe.image_content_type is None:
+        raise HTTPException(status_code=404, detail="Rezeptbild nicht gefunden.")
+    return Response(
+        content=recipe.image_data,
+        media_type=recipe.image_content_type,
+        headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"},
+    )
+
+
+@router.put("/recipes/{recipe_id}/image", response_model=RecipeDetail)
+async def upload_recipe_image(
+    recipe_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)
+) -> RecipeDetail:
+    recipe = get_recipe(db, recipe_id)
+    data = await file.read(5 * 1024 * 1024 + 1)
+    if len(data) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Das Bild darf höchstens 5 MB groß sein.")
+    try:
+        with Image.open(BytesIO(data)) as image:
+            content_type = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}.get(
+                image.format
+            )
+            if content_type is None or image.width * image.height > 20_000_000:
+                raise ValueError("Unsupported image")
+            image.verify()
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise HTTPException(
+            status_code=422, detail="Bitte ein gültiges JPEG-, PNG- oder WebP-Bild hochladen."
+        ) from exc
+    recipe.image_data = data
+    recipe.image_content_type = content_type
+    save_or_conflict(db)
+    return to_detail(get_recipe(db, recipe_id))
+
+
+@router.delete("/recipes/{recipe_id}/image", response_model=RecipeDetail)
+def delete_recipe_image(recipe_id: int, db: Session = Depends(get_db)) -> RecipeDetail:
+    recipe = get_recipe(db, recipe_id)
+    recipe.image_data = None
+    recipe.image_content_type = None
+    save_or_conflict(db)
     return to_detail(get_recipe(db, recipe_id))
 
 
