@@ -13,6 +13,7 @@ from sqlalchemy.orm import sessionmaker
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
+from app.models import Household
 from app.services.meal_planning import scale_amount, week_bounds
 
 
@@ -30,6 +31,9 @@ def client(tmp_path) -> Iterator[TestClient]:
 
     Base.metadata.create_all(engine)
     test_session = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    with test_session() as db:
+        db.add(Household(id=1, name="Standardhaushalt"))
+        db.commit()
 
     def override_get_db():
         db = test_session()
@@ -388,7 +392,7 @@ def test_archive_requires_confirmation_and_keeps_planned_recipe(client: TestClie
 
     confirmation = client.delete(f"/api/recipes/{recipe['id']}")
     assert confirmation.status_code == 409
-    assert "1 Planeinträgen" in confirmation.json()["detail"]
+    assert "Wochenplänen" in confirmation.json()["detail"]
 
     archived_entry = client.delete(f"/api/recipes/{recipe['id']}", params={"confirm_planned": True})
     assert archived_entry.status_code == 204

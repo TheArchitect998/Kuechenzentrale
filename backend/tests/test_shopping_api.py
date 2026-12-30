@@ -10,6 +10,7 @@ from sqlalchemy.orm import sessionmaker
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
+from app.models import Household
 from app.services.shopping import suggest_category
 
 
@@ -27,6 +28,9 @@ def client(tmp_path) -> Iterator[TestClient]:
 
     Base.metadata.create_all(engine)
     test_session = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    with test_session() as db:
+        db.add(Household(id=1, name="Standardhaushalt"))
+        db.commit()
 
     def override_get_db():
         db = test_session()

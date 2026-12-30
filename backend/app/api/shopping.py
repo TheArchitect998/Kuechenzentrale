@@ -4,8 +4,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth import require_household
 from app.db.session import get_db
-from app.models import Ingredient, ShoppingItemState
+from app.models import HouseholdIngredientCategory, ShoppingItemState
 from app.schemas.shopping import (
     ManualShoppingItemCreate,
     ManualShoppingItemUpdate,
@@ -38,12 +39,14 @@ def validate_category(category: str | None) -> None:
 
 def get_item_state(
     db: Session,
+    household_id: int,
     week_start: date,
     state_id: int,
 ) -> ShoppingItemState:
     state = db.scalar(
         select(ShoppingItemState).where(
             ShoppingItemState.id == state_id,
+            ShoppingItemState.household_id == household_id,
             ShoppingItemState.week_start == week_start,
             ShoppingItemState.manual.is_(True),
         )
@@ -53,8 +56,10 @@ def get_item_state(
     return state
 
 
-def read_manual_item(db: Session, week_start: date, state_id: int) -> ShoppingListItem:
-    _, items = build_shopping_list(db, week_start)
+def read_manual_item(
+    db: Session, household_id: int, week_start: date, state_id: int
+) -> ShoppingListItem:
+    _, items = build_shopping_list(db, household_id, week_start)
     item = next((candidate for candidate in items if candidate.id == f"manual:{state_id}"), None)
     if item is None:
         raise HTTPException(status_code=404, detail="Manueller Einkaufseintrag nicht gefunden.")
@@ -70,6 +75,7 @@ def list_shopping_categories() -> list[str]:
 def read_shopping_list(
     week_start: date,
     dates: list[date] | None = Query(default=None),
+    household_id: int = Depends(require_household),
     db: Session = Depends(get_db),
 ) -> ShoppingListOutput:
     validate_week_start(week_start)
@@ -81,8 +87,10 @@ def read_shopping_list(
             detail="Die ausgewählten Tage müssen innerhalb der angegebenen Woche liegen.",
         )
     try:
-        selected_dates = dates if dates is not None else get_week_selection(db, week_start)
-        selected_dates, items = build_shopping_list(db, week_start, selected_dates)
+        selected_dates = (
+            dates if dates is not None else get_week_selection(db, household_id, week_start)
+        )
+        selected_dates, items = build_shopping_list(db, household_id, week_start, selected_dates)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return ShoppingListOutput(
@@ -97,6 +105,7 @@ def read_shopping_list(
 def update_shopping_selection(
     week_start: date,
     data: ShoppingSelectionUpdate,
+    household_id: int = Depends(require_household),
     db: Session = Depends(get_db),
 ) -> list[date]:
     validate_week_start(week_start)
@@ -108,7 +117,7 @@ def update_shopping_selection(
             detail="Die ausgewählten Tage müssen innerhalb der angegebenen Woche liegen.",
         )
     try:
-        return save_week_selection(db, week_start, data.selected_dates)
+        return save_week_selection(db, household_id, week_start, data.selected_dates)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -117,6 +126,7 @@ def update_shopping_selection(
 def update_shopping_item(
     week_start: date,
     data: ShoppingItemUpdate,
+    household_id: int = Depends(require_household),
     db: Session = Depends(get_db),
 ) -> ShoppingListItem:
     validate_week_start(week_start)
@@ -124,12 +134,12 @@ def update_shopping_item(
         raise HTTPException(status_code=422, detail="Mindestens ein Feld muss geändert werden.")
     validate_category(data.category_override)
 
-    _, items = build_shopping_list(db, week_start)
+    _, items = build_shopping_list(db, household_id, week_start)
     item = next((candidate for candidate in items if candidate.item_key == data.item_key), None)
     if item is None or item.ingredient_id is None:
         raise HTTPException(status_code=404, detail="Einkaufseintrag nicht gefunden.")
 
-    state = get_or_create_state(db, week_start, data.item_key, item.ingredient_id)
+    state = get_or_create_state(db, household_id, week_start, data.item_key, item.ingredient_id)
     fields = data.model_fields_set
     if "checked" in fields and data.checked is not None:
         state.checked = data.checked
@@ -144,13 +154,23 @@ def update_shopping_item(
     if "unit_override" in fields:
         state.unit_override = data.unit_override
     if "category_override" in fields:
-        ingredient = db.get(Ingredient, item.ingredient_id)
-        if ingredient is None:
-            raise HTTPException(status_code=404, detail="Zutat nicht gefunden.")
-        ingredient.shopping_category_override = data.category_override
+        category = db.get(HouseholdIngredientCategory, (household_id, item.ingredient_id))
+        if data.category_override is None:
+            if category is not None:
+                db.delete(category)
+        elif category is None:
+            db.add(
+                HouseholdIngredientCategory(
+                    household_id=household_id,
+                    ingredient_id=item.ingredient_id,
+                    category=data.category_override,
+                )
+            )
+        else:
+            category.category = data.category_override
 
     db.commit()
-    _, updated_items = build_shopping_list(db, week_start)
+    _, updated_items = build_shopping_list(db, household_id, week_start)
     updated_item = next(
         (candidate for candidate in updated_items if candidate.item_key == data.item_key),
         None,
@@ -168,12 +188,14 @@ def update_shopping_item(
 def create_manual_item(
     week_start: date,
     data: ManualShoppingItemCreate,
+    household_id: int = Depends(require_household),
     db: Session = Depends(get_db),
 ) -> ShoppingListItem:
     validate_week_start(week_start)
     validate_category(data.category_override)
     state = create_manual_state(
         db,
+        household_id,
         week_start,
         data.name,
         data.amount,
@@ -182,7 +204,7 @@ def create_manual_item(
         data.category_override,
     )
     db.commit()
-    return read_manual_item(db, week_start, state.id)
+    return read_manual_item(db, household_id, week_start, state.id)
 
 
 @router.put(
@@ -193,6 +215,7 @@ def update_manual_item(
     week_start: date,
     state_id: int,
     data: ManualShoppingItemUpdate,
+    household_id: int = Depends(require_household),
     db: Session = Depends(get_db),
 ) -> ShoppingListItem:
     validate_week_start(week_start)
@@ -200,7 +223,7 @@ def update_manual_item(
     if not data.model_fields_set:
         raise HTTPException(status_code=422, detail="Mindestens ein Feld muss geändert werden.")
 
-    state = get_item_state(db, week_start, state_id)
+    state = get_item_state(db, household_id, week_start, state_id)
     fields = data.model_fields_set
     if "name" in fields and data.name is not None:
         state.manual_name = data.name
@@ -220,16 +243,21 @@ def update_manual_item(
         state.category_override = data.category_override
 
     db.commit()
-    return read_manual_item(db, week_start, state_id)
+    return read_manual_item(db, household_id, week_start, state_id)
 
 
 @router.delete(
     "/shopping-lists/{week_start}/manual/{state_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def delete_manual_item(week_start: date, state_id: int, db: Session = Depends(get_db)) -> Response:
+def delete_manual_item(
+    week_start: date,
+    state_id: int,
+    household_id: int = Depends(require_household),
+    db: Session = Depends(get_db),
+) -> Response:
     validate_week_start(week_start)
-    state = get_item_state(db, week_start, state_id)
+    state = get_item_state(db, household_id, week_start, state_id)
     db.delete(state)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

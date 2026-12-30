@@ -2,6 +2,8 @@
 
 Selbst gehosteter Rezept- und Wochenplaner. Das Projekt ist auf Docker unter
 `linux/amd64` und `linux/arm64` ausgelegt und für ein privates Netzwerk gedacht.
+Optional schützt ein Login getrennte Haushalte; für Zugriff von außerhalb ist
+derzeit ein VPN vorgesehen, keine direkte Internetfreigabe.
 
 ## Mit Docker Compose starten
 

@@ -1,0 +1,86 @@
+import "@testing-library/jest-dom/vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, it, vi } from "vitest";
+import { request } from "../../api/recipes";
+import SessionGate from "./SessionGate";
+
+vi.mock("../../api/recipes", () => ({
+  request: vi.fn(),
+  apiErrorFromResponse: vi.fn(),
+}));
+
+beforeEach(() => vi.resetAllMocks());
+
+it("keeps the existing app accessible when login is disabled", async () => {
+  vi.mocked(request).mockResolvedValue({
+    enabled: false,
+    authenticated: true,
+    role: "household",
+  });
+  render(
+    <SessionGate>
+      <p>Rezepte</p>
+    </SessionGate>,
+  );
+  expect(await screen.findByText("Rezepte")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Abmelden" }),
+  ).not.toBeInTheDocument();
+});
+
+it("shows login until a household authenticates", async () => {
+  vi.mocked(request)
+    .mockResolvedValueOnce({ enabled: true, authenticated: false, role: null })
+    .mockResolvedValueOnce({ role: "household" })
+    .mockResolvedValueOnce({
+      enabled: true,
+      authenticated: true,
+      role: "household",
+    });
+  const user = userEvent.setup();
+  render(
+    <SessionGate>
+      <p>Rezepte</p>
+    </SessionGate>,
+  );
+  await user.type(await screen.findByLabelText("Benutzername"), "familie");
+  await user.type(screen.getByLabelText("Passwort"), "sicheres passwort");
+  await user.click(screen.getByRole("button", { name: "Anmelden" }));
+  await waitFor(() =>
+    expect(request).toHaveBeenCalledWith(
+      "/auth/login",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          username: "familie",
+          password: "sicheres passwort",
+        }),
+      }),
+    ),
+  );
+  expect(await screen.findByText("Rezepte")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Abmelden" })).toBeInTheDocument();
+});
+
+it("shows household management to administrators instead of household data", async () => {
+  vi.mocked(request)
+    .mockResolvedValueOnce({
+      enabled: true,
+      authenticated: true,
+      role: "admin",
+    })
+    .mockResolvedValueOnce([
+      { id: 1, name: "Standardhaushalt", username: null },
+    ]);
+  render(
+    <SessionGate>
+      <p>Geheime Einkaufsdaten</p>
+    </SessionGate>,
+  );
+  expect(await screen.findByText(/Standardhaushalt/)).toBeInTheDocument();
+  expect(screen.queryByText("Geheime Einkaufsdaten")).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Haushalt anlegen" }),
+  ).toBeInTheDocument();
+});

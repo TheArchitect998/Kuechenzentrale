@@ -56,6 +56,7 @@ Frameworkwahl ausdrücklich entschieden werden.
   und sortieren.
 - [x] Rezeptbilder, Favoriten und Anzeige zuletzt gekochter Rezepte.
 - [x] Rezepte und Einkaufslisten als JSON austauschen und Rezepte drucken.
+- [x] Optionale Anmeldung und getrennte Haushaltsdaten für VPN-Nutzung.
 - [x] Offene Einkaufspositionen der gewählten Tage drucken oder als PDF teilen;
   ohne unterstützte Teilen-Funktion wird die Datei heruntergeladen.
 - [ ] Automatische Backups und „Immer da“-Zutaten umsetzen.
@@ -90,9 +91,9 @@ Frameworkwahl ausdrücklich entschieden werden.
   Netzwerkerkennung sind mögliche spätere Komfortfunktionen.
 - API-Versionierung und aussagekräftige Verbindungsfehler werden festgelegt,
   bevor mehrere installierte Clients unabhängig veröffentlicht werden.
-- Zugriff bleibt auf das Heimnetz begrenzt, bis Authentifizierung und HTTPS
-  umgesetzt sind. Eine offene Portweiterleitung ins Internet ist kein
-  unterstützter Standardbetrieb.
+- Zugriff ist für das Heimnetz oder über VPN vorgesehen. Eine öffentliche
+  Freigabe über HTTPS bleibt ein späteres Vorhaben; offene Portweiterleitung
+  ins Internet ist kein unterstützter Standardbetrieb.
 - Frameworkentscheidung vor der Implementierung anhand eines kleinen
   Prototyps:
   - **Flutter:** eigenständige App-Oberfläche für Windows, Linux, Android und

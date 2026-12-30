@@ -7,6 +7,8 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: sqlite:////app/data/app.db
+      AUTH_ENABLED: "${AUTH_ENABLED:-false}"
+      AUTH_SECURE_COOKIE: "${AUTH_SECURE_COOKIE:-false}"
     ports:
       - "${APP_PORT:-8180}:8080"
     volumes:

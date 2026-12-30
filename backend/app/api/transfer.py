@@ -8,8 +8,9 @@ from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.recipes import recipe_options, save_or_conflict, to_detail
+from app.api.recipes import editable_state, recipe_options, save_or_conflict, to_detail
 from app.api.shopping import validate_category, validate_week_start
+from app.auth import require_household
 from app.db.session import get_db
 from app.models import Recipe
 from app.schemas.transfer import (
@@ -65,7 +66,9 @@ def download_json(content: str, filename: str) -> Response:
 
 @router.get("/recipes")
 def export_recipes(
-    recipe_id: int | None = Query(default=None, ge=1), db: Session = Depends(get_db)
+    recipe_id: int | None = Query(default=None, ge=1),
+    household_id: int = Depends(require_household),
+    db: Session = Depends(get_db),
 ):
     statement = select(Recipe).options(*recipe_options()).order_by(Recipe.id)
     if recipe_id is not None:
@@ -79,7 +82,7 @@ def export_recipes(
         )
     entries = []
     for recipe in recipes:
-        detail = to_detail(recipe).model_dump()
+        detail = to_detail(recipe, household_id).model_dump()
         detail["image_base64"] = (
             base64.b64encode(recipe.image_data).decode("ascii") if recipe.image_data else None
         )
@@ -114,6 +117,7 @@ async def preview_recipes(file: UploadFile = File(...), db: Session = Depends(ge
 async def import_recipes(
     file: UploadFile = File(...),
     selected: str = Form(...),
+    household_id: int = Depends(require_household),
     db: Session = Depends(get_db),
 ):
     archive = await read_archive(file, RecipeArchive)
@@ -136,23 +140,28 @@ async def import_recipes(
         recipe = Recipe(
             title=source.title,
             base_servings=source.base_servings,
-            rating=source.rating,
-            is_favorite=source.is_favorite,
-            last_cooked_at=cooked_at,
             is_archived=source.is_archived,
             image_data=data,
             image_content_type=content_type,
         )
         set_recipe_fields(db, recipe, source)
+        state = editable_state(recipe, household_id)
+        state.rating = source.rating
+        state.is_favorite = source.is_favorite
+        state.last_cooked_at = cooked_at
         db.add(recipe)
     save_or_conflict(db)
     return {"imported": len(indexes)}
 
 
 @router.get("/shopping/{week_start}")
-def export_shopping(week_start: date, db: Session = Depends(get_db)):
+def export_shopping(
+    week_start: date, household_id: int = Depends(require_household), db: Session = Depends(get_db)
+):
     validate_week_start(week_start)
-    _, items = build_shopping_list(db, week_start, get_week_selection(db, week_start))
+    _, items = build_shopping_list(
+        db, household_id, week_start, get_week_selection(db, household_id, week_start)
+    )
     archive = ShoppingArchive(
         format="rezeptplaner-shopping",
         version=1,
@@ -173,7 +182,10 @@ def export_shopping(week_start: date, db: Session = Depends(get_db)):
 
 @router.post("/shopping/{week_start}")
 async def import_shopping(
-    week_start: date, file: Annotated[UploadFile, File()], db: Session = Depends(get_db)
+    week_start: date,
+    file: Annotated[UploadFile, File()],
+    household_id: int = Depends(require_household),
+    db: Session = Depends(get_db),
 ):
     validate_week_start(week_start)
     archive = await read_archive(file, ShoppingArchive)
@@ -182,6 +194,7 @@ async def import_shopping(
     for item in archive.items:
         state = create_manual_state(
             db,
+            household_id,
             week_start,
             item.name,
             item.amount,

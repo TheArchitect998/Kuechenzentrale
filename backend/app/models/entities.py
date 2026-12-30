@@ -38,6 +38,50 @@ recipe_tags = Table(
 )
 
 
+class Household(Base):
+    __tablename__ = "households"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
+
+
+class Account(Base):
+    __tablename__ = "accounts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
+    password_hash: Mapped[str] = mapped_column(String(512), nullable=False)
+    is_admin: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    household_id: Mapped[int | None] = mapped_column(
+        ForeignKey("households.id", ondelete="CASCADE"), unique=True
+    )
+    __table_args__ = (
+        CheckConstraint(
+            "(is_admin = 1 AND household_id IS NULL) OR "
+            "(is_admin = 0 AND household_id IS NOT NULL)",
+            name="ck_account_role",
+        ),
+    )
+
+
+class LoginSession(Base):
+    __tablename__ = "login_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    account_id: Mapped[int] = mapped_column(
+        ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class LoginThrottle(Base):
+    __tablename__ = "login_throttles"
+
+    client: Mapped[str] = mapped_column(String(100), primary_key=True)
+    failures: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    blocked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class Recipe(Base):
     __tablename__ = "recipes"
     __table_args__ = (
@@ -86,6 +130,26 @@ class Recipe(Base):
         secondary=recipe_tags, back_populates="recipes", order_by="Tag.name"
     )
     meal_plan_entries: Mapped[list["MealPlanEntry"]] = relationship(back_populates="recipe")
+    household_states: Mapped[list["RecipeHouseholdState"]] = relationship(
+        cascade="all, delete-orphan", lazy="selectin"
+    )
+
+
+class RecipeHouseholdState(Base):
+    __tablename__ = "recipe_household_states"
+    __table_args__ = (
+        CheckConstraint("rating IS NULL OR rating BETWEEN 1 AND 5", name="ck_household_rating"),
+    )
+
+    household_id: Mapped[int] = mapped_column(
+        ForeignKey("households.id", ondelete="CASCADE"), primary_key=True
+    )
+    recipe_id: Mapped[int] = mapped_column(
+        ForeignKey("recipes.id", ondelete="CASCADE"), primary_key=True
+    )
+    rating: Mapped[int | None] = mapped_column(Integer)
+    is_favorite: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    last_cooked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class MealPlanEntry(Base):
@@ -108,6 +172,9 @@ class MealPlanEntry(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    household_id: Mapped[int] = mapped_column(
+        ForeignKey("households.id", ondelete="CASCADE"), nullable=False, default=1
+    )
     recipe_id: Mapped[int] = mapped_column(
         ForeignKey("recipes.id", ondelete="RESTRICT"), nullable=False
     )
@@ -129,6 +196,18 @@ class Ingredient(Base):
     normalized_name: Mapped[str] = mapped_column(String(200), nullable=False)
     shopping_category_override: Mapped[str | None] = mapped_column(String(100))
     recipe_ingredients: Mapped[list["RecipeIngredient"]] = relationship(back_populates="ingredient")
+
+
+class HouseholdIngredientCategory(Base):
+    __tablename__ = "household_ingredient_categories"
+
+    household_id: Mapped[int] = mapped_column(
+        ForeignKey("households.id", ondelete="CASCADE"), primary_key=True
+    )
+    ingredient_id: Mapped[int] = mapped_column(
+        ForeignKey("ingredients.id", ondelete="CASCADE"), primary_key=True
+    )
+    category: Mapped[str] = mapped_column(String(100), nullable=False)
 
 
 class RecipeIngredient(Base):
@@ -187,7 +266,9 @@ class Tag(Base):
 class ShoppingItemState(Base):
     __tablename__ = "shopping_item_states"
     __table_args__ = (
-        UniqueConstraint("week_start", "item_key", name="uq_shopping_item_week_key"),
+        UniqueConstraint(
+            "household_id", "week_start", "item_key", name="uq_shopping_household_week_key"
+        ),
         CheckConstraint(
             "(manual = 1 AND manual_name IS NOT NULL AND ingredient_id IS NULL) OR "
             "(manual = 0 AND manual_name IS NULL AND ingredient_id IS NOT NULL)",
@@ -197,6 +278,9 @@ class ShoppingItemState(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    household_id: Mapped[int] = mapped_column(
+        ForeignKey("households.id", ondelete="CASCADE"), nullable=False, default=1
+    )
     week_start: Mapped[date] = mapped_column(Date, nullable=False)
     item_key: Mapped[str] = mapped_column(String(300), nullable=False)
     ingredient_id: Mapped[int | None] = mapped_column(
@@ -215,7 +299,10 @@ class ShoppingItemState(Base):
 
 
 class ShoppingWeekSelection(Base):
-    __tablename__ = "shopping_week_selections"
+    __tablename__ = "household_shopping_week_selections"
 
+    household_id: Mapped[int] = mapped_column(
+        ForeignKey("households.id", ondelete="CASCADE"), primary_key=True, default=1
+    )
     week_start: Mapped[date] = mapped_column(Date, primary_key=True)
     selected_dates: Mapped[list[str]] = mapped_column(JSON, nullable=False)

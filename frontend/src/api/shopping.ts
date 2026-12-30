@@ -61,7 +61,7 @@ export async function deleteManualShoppingItem(
 ): Promise<void> {
   const response = await fetch(
     `/api/shopping-lists/${weekStart}/manual/${stateId}`,
-    { method: "DELETE" },
+    { method: "DELETE", headers: { "X-Rezeptplaner": "1" } },
   );
   if (!response.ok) {
     throw await apiErrorFromResponse(

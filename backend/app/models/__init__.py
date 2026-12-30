@@ -1,8 +1,14 @@
 from app.models.entities import (
+    Account,
     Category,
+    Household,
+    HouseholdIngredientCategory,
     Ingredient,
+    LoginSession,
+    LoginThrottle,
     MealPlanEntry,
     Recipe,
+    RecipeHouseholdState,
     RecipeIngredient,
     RecipeStep,
     ShoppingItemState,
@@ -11,11 +17,17 @@ from app.models.entities import (
 )
 
 __all__ = [
+    "Account",
     "Category",
+    "Household",
+    "HouseholdIngredientCategory",
     "Ingredient",
+    "LoginSession",
+    "LoginThrottle",
     "MealPlanEntry",
     "Recipe",
     "RecipeIngredient",
+    "RecipeHouseholdState",
     "RecipeStep",
     "ShoppingItemState",
     "ShoppingWeekSelection",

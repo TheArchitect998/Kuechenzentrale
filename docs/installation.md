@@ -57,6 +57,52 @@ ist. Bei einer neuen Installation werden ausstehende Alembic-Migrationen vor
 dem Start des Webservers angewendet. Schlägt eine Migration fehl, prüfe die
 Containerlogs und lösche das Datenvolume nicht.
 
+## Optionale Anmeldung und Haushalte
+
+Standardmäßig ist die Anmeldung deaktiviert. In diesem Modus ist der
+Standardhaushalt für jeden erreichbar, der auf den Dienst zugreifen kann;
+andere Haushalte bleiben über die API unzugänglich. Nutze diesen Modus nur in
+einem vertrauenswürdigen privaten Netz. Auch mit Anmeldung ist der Dienst
+derzeit nicht für eine direkte öffentliche Internetfreigabe vorgesehen.
+Zugriff von unterwegs erfolgt über ein VPN; die Verbindung vom VPN-Endpunkt
+zum Server muss ebenfalls vertrauenswürdig sein. Eine öffentliche Freigabe mit
+HTTPS ist ein späteres Vorhaben.
+
+Vor der Aktivierung ein erfolgreiches Backup erstellen und den aktualisierten
+Container mit angewendeten Migrationen starten. Anschließend auf dem
+Docker-Host das Administratorkonto interaktiv anlegen:
+
+```sh
+docker compose exec -it app python -m app.manage create-admin
+```
+
+Benutzername und Passwort werden interaktiv abgefragt; das Passwort erscheint
+nicht in der Befehlszeile. Es muss mindestens 12 Zeichen lang sein.
+Danach in `.env` `AUTH_ENABLED=true` setzen und den Container mit
+`docker compose up -d` neu erstellen. Anschließend als Administrator anmelden,
+für den bereits vorhandenen Standardhaushalt einen Zugang einrichten und
+bei Bedarf weitere Haushalte anlegen. Das Administratorkonto dient nur der
+Verwaltung; für Rezepte und Wochenplanung ist ein separater Haushaltszugang
+erforderlich.
+
+Bestehende Wochenpläne, Einkaufslisten, Favoriten, Kochzeiten, Bewertungen und
+manuelle Einkaufskategorien gehören nach der Migration zum Standardhaushalt.
+Rezepte und ihre Bilder sind für alle Haushalte gemeinsam; Änderungen und
+Archivierung an ihnen wirken sich auf alle aus. Wochenpläne, Einkaufslisten,
+Favoriten, Kochzeiten, Bewertungen und manuelle Einkaufskategorien sind je
+Haushalt getrennt. Beim Zurücksetzen eines Haushaltszugangs werden dessen
+bestehende Sitzungen beendet.
+
+Die Anmeldung verwendet zeitlich begrenzte Cookies. `AUTH_SECURE_COOKIE=true`
+ist nur bei durchgehendem HTTPS-Zugriff zu setzen; bei reinem HTTP im VPN
+würde die Anmeldung sonst nicht funktionieren. Zum Deaktivieren
+`AUTH_ENABLED=false` setzen und den Container neu erstellen. Dadurch wird der
+Standardhaushalt wieder ohne Anmeldung erreichbar; dies nicht auf einem
+öffentlich erreichbaren Server tun.
+Nach fünf fehlgeschlagenen Anmeldungen ist die zugreifende Adresse für
+15 Minuten gesperrt. Hinter einem gemeinsamen VPN-Gateway können mehrere
+Geräte dieselbe Adresse verwenden.
+
 ## Backup
 
 Erstelle Backups regelmäßig sowie immer vor einem Update. Das Skript benötigt

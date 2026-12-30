@@ -2,13 +2,22 @@ from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.orm.exc import StaleDataError
 
+from app.auth import require_household
 from app.db.session import get_db
-from app.models import Category, Ingredient, MealPlanEntry, Recipe, RecipeIngredient, Tag
+from app.models import (
+    Category,
+    Ingredient,
+    MealPlanEntry,
+    Recipe,
+    RecipeHouseholdState,
+    RecipeIngredient,
+    Tag,
+)
 from app.schemas.pdf_import import RecipeImportPreview
 from app.schemas.recipe import (
     IngredientOption,
@@ -48,7 +57,22 @@ def recipe_options():
     )
 
 
-def to_summary(recipe: Recipe) -> RecipeSummary:
+def recipe_state(recipe: Recipe, household_id: int) -> RecipeHouseholdState | None:
+    return next(
+        (state for state in recipe.household_states if state.household_id == household_id), None
+    )
+
+
+def editable_state(recipe: Recipe, household_id: int) -> RecipeHouseholdState:
+    state = recipe_state(recipe, household_id)
+    if state is None:
+        state = RecipeHouseholdState(household_id=household_id, is_favorite=False)
+        recipe.household_states.append(state)
+    return state
+
+
+def to_summary(recipe: Recipe, household_id: int) -> RecipeSummary:
+    state = recipe_state(recipe, household_id)
     return RecipeSummary(
         id=recipe.id,
         title=recipe.title,
@@ -56,9 +80,9 @@ def to_summary(recipe: Recipe) -> RecipeSummary:
         base_servings=recipe.base_servings,
         preparation_minutes=recipe.preparation_minutes,
         cooking_minutes=recipe.cooking_minutes,
-        rating=recipe.rating,
-        is_favorite=recipe.is_favorite,
-        last_cooked_at=recipe.last_cooked_at,
+        rating=state.rating if state else None,
+        is_favorite=state.is_favorite if state else False,
+        last_cooked_at=state.last_cooked_at if state else None,
         has_image=recipe.image_content_type is not None,
         categories=[category.name for category in recipe.categories],
         tags=[tag.name for tag in recipe.tags],
@@ -69,8 +93,8 @@ def to_summary(recipe: Recipe) -> RecipeSummary:
     )
 
 
-def to_detail(recipe: Recipe) -> RecipeDetail:
-    summary = to_summary(recipe)
+def to_detail(recipe: Recipe, household_id: int) -> RecipeDetail:
+    summary = to_summary(recipe, household_id)
     return RecipeDetail(
         **summary.model_dump(),
         source_url=recipe.source_url,
@@ -110,7 +134,7 @@ def save_or_conflict(db: Session) -> None:
         if "UNIQUE constraint failed" in str(exc.orig):
             raise HTTPException(
                 status_code=409,
-                detail="Ein Zutaten-, Kategorie- oder Tagname wurde gleichzeitig gespeichert.",
+                detail="Eine Änderung wurde gleichzeitig gespeichert. Bitte erneut versuchen.",
             ) from exc
         raise
 
@@ -128,11 +152,23 @@ def list_recipes(
     archived: bool = Query(default=False),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=24, ge=1, le=100),
+    household_id: int = Depends(require_household),
     db: Session = Depends(get_db),
 ) -> RecipePage:
-    statement = select(Recipe).where(Recipe.is_archived.is_(archived))
-    count_statement = select(func.count(func.distinct(Recipe.id))).where(
-        Recipe.is_archived.is_(archived)
+    match_state = and_(
+        RecipeHouseholdState.recipe_id == Recipe.id,
+        RecipeHouseholdState.household_id == household_id,
+    )
+    statement = (
+        select(Recipe)
+        .outerjoin(RecipeHouseholdState, match_state)
+        .where(Recipe.is_archived.is_(archived))
+    )
+    count_statement = (
+        select(func.count(func.distinct(Recipe.id)))
+        .select_from(Recipe)
+        .outerjoin(RecipeHouseholdState, match_state)
+        .where(Recipe.is_archived.is_(archived))
     )
 
     if search and search.strip():
@@ -158,28 +194,34 @@ def list_recipes(
         count_statement = count_statement.where(Recipe.tags.any(Tag.normalized_name == normalized))
 
     if rating is not None:
-        statement = statement.where(Recipe.rating == rating)
-        count_statement = count_statement.where(Recipe.rating == rating)
+        statement = statement.where(RecipeHouseholdState.rating == rating)
+        count_statement = count_statement.where(RecipeHouseholdState.rating == rating)
     if unrated:
-        statement = statement.where(Recipe.rating.is_(None))
-        count_statement = count_statement.where(Recipe.rating.is_(None))
+        statement = statement.where(RecipeHouseholdState.rating.is_(None))
+        count_statement = count_statement.where(RecipeHouseholdState.rating.is_(None))
 
     if favorite:
-        statement = statement.where(Recipe.is_favorite.is_(True))
-        count_statement = count_statement.where(Recipe.is_favorite.is_(True))
+        statement = statement.where(RecipeHouseholdState.is_favorite.is_(True))
+        count_statement = count_statement.where(RecipeHouseholdState.is_favorite.is_(True))
 
     total = db.scalar(count_statement) or 0
     ordering = []
     if sort_by == "rating":
-        ordering.append(Recipe.rating.is_(None).asc())
-        ordering.append(Recipe.rating.desc() if sort_order == "desc" else Recipe.rating.asc())
-    elif sort_by == "last_cooked":
-        ordering.append(Recipe.last_cooked_at.is_(None).asc())
+        ordering.append(RecipeHouseholdState.rating.is_(None).asc())
         ordering.append(
-            Recipe.last_cooked_at.desc() if sort_order == "desc" else Recipe.last_cooked_at.asc()
+            RecipeHouseholdState.rating.desc()
+            if sort_order == "desc"
+            else RecipeHouseholdState.rating.asc()
+        )
+    elif sort_by == "last_cooked":
+        ordering.append(RecipeHouseholdState.last_cooked_at.is_(None).asc())
+        ordering.append(
+            RecipeHouseholdState.last_cooked_at.desc()
+            if sort_order == "desc"
+            else RecipeHouseholdState.last_cooked_at.asc()
         )
     else:
-        ordering.append(Recipe.rating.is_(None).asc())
+        ordering.append(RecipeHouseholdState.rating.is_(None).asc())
     ordering.extend((Recipe.updated_at.desc(), Recipe.id.desc()))
     recipes = db.scalars(
         statement.distinct()
@@ -189,7 +231,7 @@ def list_recipes(
         .limit(page_size)
     ).all()
     return RecipePage(
-        items=[to_summary(recipe) for recipe in recipes],
+        items=[to_summary(recipe, household_id) for recipe in recipes],
         total=total,
         page=page,
         page_size=page_size,
@@ -197,36 +239,47 @@ def list_recipes(
 
 
 @router.post("/recipes", response_model=RecipeDetail, status_code=status.HTTP_201_CREATED)
-def create_recipe(data: RecipeCreate, db: Session = Depends(get_db)) -> RecipeDetail:
+def create_recipe(
+    data: RecipeCreate,
+    household_id: int = Depends(require_household),
+    db: Session = Depends(get_db),
+) -> RecipeDetail:
     recipe = Recipe(title=data.title, base_servings=data.base_servings)
     set_recipe_fields(db, recipe, data)
     db.add(recipe)
     save_or_conflict(db)
     db.refresh(recipe)
-    return to_detail(recipe)
+    return to_detail(recipe, household_id)
 
 
 @router.get("/recipes/{recipe_id}", response_model=RecipeDetail)
-def read_recipe(recipe_id: int, db: Session = Depends(get_db)) -> RecipeDetail:
-    return to_detail(get_recipe(db, recipe_id))
+def read_recipe(
+    recipe_id: int, household_id: int = Depends(require_household), db: Session = Depends(get_db)
+) -> RecipeDetail:
+    return to_detail(get_recipe(db, recipe_id), household_id)
 
 
 @router.put("/recipes/{recipe_id}/favorite", response_model=RecipeDetail)
 def update_favorite(
-    recipe_id: int, data: RecipeFavoriteUpdate, db: Session = Depends(get_db)
+    recipe_id: int,
+    data: RecipeFavoriteUpdate,
+    household_id: int = Depends(require_household),
+    db: Session = Depends(get_db),
 ) -> RecipeDetail:
     recipe = get_recipe(db, recipe_id)
-    recipe.is_favorite = data.is_favorite
+    editable_state(recipe, household_id).is_favorite = data.is_favorite
     save_or_conflict(db)
-    return to_detail(get_recipe(db, recipe_id))
+    return to_detail(get_recipe(db, recipe_id), household_id)
 
 
 @router.post("/recipes/{recipe_id}/cooked", response_model=RecipeDetail)
-def mark_cooked(recipe_id: int, db: Session = Depends(get_db)) -> RecipeDetail:
+def mark_cooked(
+    recipe_id: int, household_id: int = Depends(require_household), db: Session = Depends(get_db)
+) -> RecipeDetail:
     recipe = get_recipe(db, recipe_id)
-    recipe.last_cooked_at = datetime.now(UTC)
+    editable_state(recipe, household_id).last_cooked_at = datetime.now(UTC)
     save_or_conflict(db)
-    return to_detail(get_recipe(db, recipe_id))
+    return to_detail(get_recipe(db, recipe_id), household_id)
 
 
 @router.get("/recipes/{recipe_id}/image")
@@ -243,7 +296,10 @@ def read_recipe_image(recipe_id: int, db: Session = Depends(get_db)) -> Response
 
 @router.put("/recipes/{recipe_id}/image", response_model=RecipeDetail)
 async def upload_recipe_image(
-    recipe_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)
+    recipe_id: int,
+    file: UploadFile = File(...),
+    household_id: int = Depends(require_household),
+    db: Session = Depends(get_db),
 ) -> RecipeDetail:
     recipe = get_recipe(db, recipe_id)
     data = await file.read(MAX_IMAGE_BYTES + 1)
@@ -256,31 +312,39 @@ async def upload_recipe_image(
     recipe.image_data = data
     recipe.image_content_type = content_type
     save_or_conflict(db)
-    return to_detail(get_recipe(db, recipe_id))
+    return to_detail(get_recipe(db, recipe_id), household_id)
 
 
 @router.delete("/recipes/{recipe_id}/image", response_model=RecipeDetail)
-def delete_recipe_image(recipe_id: int, db: Session = Depends(get_db)) -> RecipeDetail:
+def delete_recipe_image(
+    recipe_id: int, household_id: int = Depends(require_household), db: Session = Depends(get_db)
+) -> RecipeDetail:
     recipe = get_recipe(db, recipe_id)
     recipe.image_data = None
     recipe.image_content_type = None
     save_or_conflict(db)
-    return to_detail(get_recipe(db, recipe_id))
+    return to_detail(get_recipe(db, recipe_id), household_id)
 
 
 @router.put("/recipes/{recipe_id}/rating", response_model=RecipeDetail)
 def update_recipe_rating(
-    recipe_id: int, data: RecipeRatingUpdate, db: Session = Depends(get_db)
+    recipe_id: int,
+    data: RecipeRatingUpdate,
+    household_id: int = Depends(require_household),
+    db: Session = Depends(get_db),
 ) -> RecipeDetail:
     recipe = get_recipe(db, recipe_id)
-    recipe.rating = data.rating
+    editable_state(recipe, household_id).rating = data.rating
     save_or_conflict(db)
-    return to_detail(get_recipe(db, recipe_id))
+    return to_detail(get_recipe(db, recipe_id), household_id)
 
 
 @router.put("/recipes/{recipe_id}", response_model=RecipeDetail)
 def update_recipe(
-    recipe_id: int, data: RecipeUpdate, db: Session = Depends(get_db)
+    recipe_id: int,
+    data: RecipeUpdate,
+    household_id: int = Depends(require_household),
+    db: Session = Depends(get_db),
 ) -> RecipeDetail:
     recipe = get_recipe(db, recipe_id)
     if recipe.is_archived:
@@ -296,7 +360,7 @@ def update_recipe(
     set_recipe_fields(db, recipe, data)
     save_or_conflict(db)
     db.refresh(recipe)
-    return to_detail(get_recipe(db, recipe.id))
+    return to_detail(get_recipe(db, recipe.id), household_id)
 
 
 @router.delete("/recipes/{recipe_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -317,8 +381,7 @@ def archive_recipe(
         raise HTTPException(
             status_code=409,
             detail=(
-                f"Dieses Rezept ist in {planned_count} Planeinträgen hinterlegt. "
-                "Möchtest du es trotzdem archivieren?"
+                "Dieses Rezept ist in Wochenplänen hinterlegt. Möchtest du es trotzdem archivieren?"
             ),
         )
 
@@ -328,12 +391,14 @@ def archive_recipe(
 
 
 @router.post("/recipes/{recipe_id}/restore", response_model=RecipeDetail)
-def restore_recipe(recipe_id: int, db: Session = Depends(get_db)) -> RecipeDetail:
+def restore_recipe(
+    recipe_id: int, household_id: int = Depends(require_household), db: Session = Depends(get_db)
+) -> RecipeDetail:
     recipe = get_recipe(db, recipe_id)
     if recipe.is_archived:
         recipe.is_archived = False
         save_or_conflict(db)
-    return to_detail(get_recipe(db, recipe_id))
+    return to_detail(get_recipe(db, recipe_id), household_id)
 
 
 def list_named_records(

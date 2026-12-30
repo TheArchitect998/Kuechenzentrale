@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import (
+    HouseholdIngredientCategory,
     Ingredient,
     MealPlanEntry,
     Recipe,
@@ -371,18 +372,21 @@ def _week_dates(week_start: date, selected_dates: list[date] | None) -> list[dat
 
 def get_or_create_state(
     db: Session,
+    household_id: int,
     week_start: date,
     item_key: str,
     ingredient_id: int,
 ) -> ShoppingItemState:
     state = db.scalar(
         select(ShoppingItemState).where(
+            ShoppingItemState.household_id == household_id,
             ShoppingItemState.week_start == week_start,
             ShoppingItemState.item_key == item_key,
         )
     )
     if state is None:
         state = ShoppingItemState(
+            household_id=household_id,
             week_start=week_start,
             item_key=item_key,
             ingredient_id=ingredient_id,
@@ -392,8 +396,8 @@ def get_or_create_state(
     return state
 
 
-def get_week_selection(db: Session, week_start: date) -> list[date]:
-    selection = db.get(ShoppingWeekSelection, week_start)
+def get_week_selection(db: Session, household_id: int, week_start: date) -> list[date]:
+    selection = db.get(ShoppingWeekSelection, (household_id, week_start))
     if selection is None:
         return _week_dates(week_start, None)
     try:
@@ -405,13 +409,16 @@ def get_week_selection(db: Session, week_start: date) -> list[date]:
 
 def save_week_selection(
     db: Session,
+    household_id: int,
     week_start: date,
     selected_dates: list[date],
 ) -> list[date]:
     dates = _week_dates(week_start, selected_dates)
-    selection = db.get(ShoppingWeekSelection, week_start)
+    selection = db.get(ShoppingWeekSelection, (household_id, week_start))
     if selection is None:
-        selection = ShoppingWeekSelection(week_start=week_start, selected_dates=[])
+        selection = ShoppingWeekSelection(
+            household_id=household_id, week_start=week_start, selected_dates=[]
+        )
         db.add(selection)
     selection.selected_dates = [day.isoformat() for day in dates]
     db.commit()
@@ -420,6 +427,7 @@ def save_week_selection(
 
 def build_shopping_list(
     db: Session,
+    household_id: int,
     week_start: date,
     selected_dates: list[date] | None = None,
 ) -> tuple[list[date], list[ShoppingListItem]]:
@@ -431,10 +439,18 @@ def build_shopping_list(
             .selectinload(Recipe.ingredients)
             .selectinload(RecipeIngredient.ingredient)
         )
-        .where(MealPlanEntry.planned_date.in_(dates))
+        .where(MealPlanEntry.household_id == household_id, MealPlanEntry.planned_date.in_(dates))
         .order_by(MealPlanEntry.planned_date, MealPlanEntry.id)
     ).all()
     aggregates: dict[str, _Aggregate] = {}
+    categories = {
+        row.ingredient_id: row.category
+        for row in db.scalars(
+            select(HouseholdIngredientCategory).where(
+                HouseholdIngredientCategory.household_id == household_id
+            )
+        )
+    }
 
     for entry in entries:
         recipe = entry.recipe
@@ -467,8 +483,7 @@ def build_shopping_list(
                     amount=Decimal("0") if kind == "numeric" else None,
                     amount_text=recipe_ingredient.amount_text if kind == "text" else None,
                     unit=display_unit,
-                    category=ingredient.shopping_category_override
-                    or suggest_category(ingredient.name),
+                    category=categories.get(ingredient.id) or suggest_category(ingredient.name),
                 )
                 aggregates[item_key] = aggregate
 
@@ -491,7 +506,10 @@ def build_shopping_list(
                 aggregate.sources.append(source)
 
     states = db.scalars(
-        select(ShoppingItemState).where(ShoppingItemState.week_start == week_start)
+        select(ShoppingItemState).where(
+            ShoppingItemState.household_id == household_id,
+            ShoppingItemState.week_start == week_start,
+        )
     ).all()
     state_by_key = {state.item_key: state for state in states}
     items: list[ShoppingListItem] = []
@@ -524,7 +542,7 @@ def build_shopping_list(
                     else aggregate.unit
                 ),
                 category=aggregate.category,
-                category_override=aggregate.ingredient.shopping_category_override,
+                category_override=categories.get(aggregate.ingredient.id),
                 checked=state.checked if state is not None else False,
                 manual=False,
                 has_override=bool(
@@ -569,6 +587,7 @@ def build_shopping_list(
 
 def create_manual_state(
     db: Session,
+    household_id: int,
     week_start: date,
     name: str,
     amount: Decimal | None,
@@ -578,11 +597,16 @@ def create_manual_state(
 ) -> ShoppingItemState:
     last_position = db.scalar(
         select(ShoppingItemState.position)
-        .where(ShoppingItemState.week_start == week_start, ShoppingItemState.manual.is_(True))
+        .where(
+            ShoppingItemState.household_id == household_id,
+            ShoppingItemState.week_start == week_start,
+            ShoppingItemState.manual.is_(True),
+        )
         .order_by(ShoppingItemState.position.desc())
         .limit(1)
     )
     state = ShoppingItemState(
+        household_id=household_id,
         week_start=week_start,
         item_key="manual:pending",
         manual=True,

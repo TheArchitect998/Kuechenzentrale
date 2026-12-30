@@ -2162,3 +2162,19 @@ h1 {
     grid-column: auto;
   }
 }
+.auth-page {
+  max-width: 48rem;
+  margin: 3rem auto;
+  padding: 1.5rem;
+}
+
+.auth-page section {
+  margin-top: 2rem;
+}
+
+.auth-logout {
+  position: fixed;
+  top: 0.75rem;
+  right: 1rem;
+  z-index: 20;
+}

@@ -21,6 +21,7 @@ export async function uploadTransfer<T>(
   if (selected) body.append("selected", JSON.stringify(selected));
   const response = await fetch(`/api/transfer${path}`, {
     method: "POST",
+    headers: { "X-Rezeptplaner": "1" },
     body,
   });
   if (!response.ok) {

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import case, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.auth import require_household
 from app.db.session import get_db
 from app.models import MealPlanEntry, Recipe, RecipeIngredient
 from app.schemas.recipe import (
@@ -25,9 +26,11 @@ def entry_options():
     )
 
 
-def get_entry(db: Session, entry_id: int) -> MealPlanEntry:
+def get_entry(db: Session, entry_id: int, household_id: int) -> MealPlanEntry:
     entry = db.scalar(
-        select(MealPlanEntry).options(*entry_options()).where(MealPlanEntry.id == entry_id)
+        select(MealPlanEntry)
+        .options(*entry_options())
+        .where(MealPlanEntry.id == entry_id, MealPlanEntry.household_id == household_id)
     )
     if entry is None:
         raise HTTPException(status_code=404, detail="Planeintrag nicht gefunden")
@@ -87,6 +90,7 @@ def ensure_active_recipe(recipe: Recipe, existing_recipe_id: int | None = None) 
 @router.get("", response_model=MealPlanWeek)
 def read_week(
     week_start: date = Query(),
+    household_id: int = Depends(require_household),
     db: Session = Depends(get_db),
 ) -> MealPlanWeek:
     if week_start.weekday() != 0:
@@ -96,7 +100,10 @@ def read_week(
     entries = db.scalars(
         select(MealPlanEntry)
         .options(*entry_options())
-        .where(MealPlanEntry.planned_date.between(week_start, week_end))
+        .where(
+            MealPlanEntry.household_id == household_id,
+            MealPlanEntry.planned_date.between(week_start, week_end),
+        )
         .order_by(
             MealPlanEntry.planned_date,
             case(
@@ -123,37 +130,40 @@ def read_week(
 
 
 @router.post("", response_model=MealPlanEntryOutput, status_code=status.HTTP_201_CREATED)
-def create_entry(data: MealPlanEntryInput, db: Session = Depends(get_db)) -> MealPlanEntryOutput:
+def create_entry(
+    data: MealPlanEntryInput,
+    household_id: int = Depends(require_household),
+    db: Session = Depends(get_db),
+) -> MealPlanEntryOutput:
     recipe = get_recipe(db, data.recipe_id)
     ensure_active_recipe(recipe)
-    entry = MealPlanEntry(**data.model_dump())
+    entry = MealPlanEntry(**data.model_dump(), household_id=household_id)
     db.add(entry)
     db.commit()
-    return to_output(get_entry(db, entry.id))
+    return to_output(get_entry(db, entry.id, household_id))
 
 
 @router.put("/{entry_id}", response_model=MealPlanEntryOutput)
 def update_entry(
     entry_id: int,
     data: MealPlanEntryInput,
+    household_id: int = Depends(require_household),
     db: Session = Depends(get_db),
 ) -> MealPlanEntryOutput:
-    entry = db.get(MealPlanEntry, entry_id)
-    if entry is None:
-        raise HTTPException(status_code=404, detail="Planeintrag nicht gefunden")
+    entry = get_entry(db, entry_id, household_id)
     recipe = get_recipe(db, data.recipe_id)
     ensure_active_recipe(recipe, entry.recipe_id)
     for field, value in data.model_dump().items():
         setattr(entry, field, value)
     db.commit()
-    return to_output(get_entry(db, entry.id))
+    return to_output(get_entry(db, entry.id, household_id))
 
 
 @router.delete("/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_entry(entry_id: int, db: Session = Depends(get_db)) -> Response:
-    entry = db.get(MealPlanEntry, entry_id)
-    if entry is None:
-        raise HTTPException(status_code=404, detail="Planeintrag nicht gefunden")
+def delete_entry(
+    entry_id: int, household_id: int = Depends(require_household), db: Session = Depends(get_db)
+) -> Response:
+    entry = get_entry(db, entry_id, household_id)
     db.delete(entry)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -6,6 +6,7 @@ import RecipeListPage from "./features/recipes/RecipeListPage";
 import RecipeTransferPage from "./features/recipes/RecipeTransferPage";
 import MealPlanPage from "./features/planning/MealPlanPage";
 import ShoppingListPage from "./features/shopping/ShoppingListPage";
+import SessionGate from "./features/auth/SessionGate";
 
 const sections = [
   { path: "/rezepte", label: "Rezepte", icon: "R" },
@@ -14,6 +15,14 @@ const sections = [
 ];
 
 function App() {
+  return (
+    <SessionGate>
+      <MainApp />
+    </SessionGate>
+  );
+}
+
+function MainApp() {
   return (
     <div className="app-shell">
       <aside className="sidebar">

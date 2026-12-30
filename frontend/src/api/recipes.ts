@@ -23,6 +23,9 @@ export async function apiErrorFromResponse(
   response: Response,
   fallback: string,
 ): Promise<ApiError> {
+  if (response.status === 401 && !response.url?.includes("/api/auth/login")) {
+    window.dispatchEvent(new Event("auth-required"));
+  }
   const rawBody = await response.text();
   if (rawBody) {
     try {
@@ -67,6 +70,7 @@ interface NamePage {
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
   headers.set("Accept", "application/json");
+  headers.set("X-Rezeptplaner", "1");
   if (init?.body) {
     headers.set("Content-Type", "application/json");
   }
@@ -172,7 +176,7 @@ export async function uploadRecipeImage(
   body.append("file", file);
   const response = await fetch(`/api/recipes/${id}/image`, {
     method: "PUT",
-    headers: { Accept: "application/json" },
+    headers: { Accept: "application/json", "X-Rezeptplaner": "1" },
     body,
   });
   if (!response.ok) {
@@ -209,6 +213,7 @@ export async function archiveRecipe(
   const params = confirmPlanned ? "?confirm_planned=true" : "";
   const response = await fetch(`/api/recipes/${id}${params}`, {
     method: "DELETE",
+    headers: { "X-Rezeptplaner": "1" },
   });
   if (!response.ok) {
     throw await apiErrorFromResponse(
@@ -229,7 +234,7 @@ export async function importRecipePdf(
   body.append("file", file);
   const response = await fetch("/api/recipes/import-pdf", {
     method: "POST",
-    headers: { Accept: "application/json" },
+    headers: { Accept: "application/json", "X-Rezeptplaner": "1" },
     body,
   });
   if (!response.ok) {
