@@ -452,10 +452,10 @@ Ergebnis [x]: Der Wochenplan erzeugt eine nutzbare Einkaufsliste.
 - [x] Responsive- und Barrierefreiheitstest
 - [x] Installations- und Updateanleitung
 - [x] Konfliktärmerer Host-Port 8180 als Compose-Standard
+- [x] Updates und Neustarts mit echten Nutzdaten auf dem Raspberry Pi geprüft
 
-Ergebnis: ARM64-Build und Test auf echter Raspberry-Pi-Hardware bisher erfolgreich;
-manuelles Backup und Restore mit der SQLite-Backup-API ebenfalls erfolgreich.
-Updates und Neustarts mit echten Nutzdaten stehen noch aus.
+Ergebnis: ARM64-Build, Backup und Restore mit der SQLite-Backup-API sowie Updates
+und Neustarts mit echten Nutzdaten auf dem Raspberry Pi erfolgreich geprüft.
 
 ### Etappe 5: Komfortfunktionen
 
@@ -566,11 +566,11 @@ Der bevorzugte Aufbau ist ein Docker-Compose-Dienst mit:
 
 ### Beispiel für den Betrieb
 
-1. Image für die Architektur des Raspberry Pi herunterladen oder aufbauen.
-2. docker compose pull
-3. docker compose up -d
-4. Status mit docker compose ps prüfen
-5. Im Browser http://raspberrypi:8180 aufrufen
+1. Repository auf dem Raspberry Pi mit `git pull` aktualisieren.
+2. Mit `docker compose up --build -d` neu bauen und starten.
+3. Alternativ den Stack in Dockhand neu bereitstellen.
+4. Status mit `docker compose ps` prüfen.
+5. Im Browser `http://raspberrypi:8180` aufrufen.
 
 ### Für verlässliche ARM64-Images
 
@@ -582,10 +582,10 @@ Der bevorzugte Aufbau ist ein Docker-Compose-Dienst mit:
 ### Updates
 
 1. Daten sichern
-2. Neues Image laden
-3. Container neu starten
-4. Migrationen automatisch und mit Fehlermeldung beim Start ausführen
-5. Gesundheitsprüfung verifizieren
+2. Repository mit `git pull` aktualisieren und mit `docker compose up --build -d`
+   neu bereitstellen; alternativ den Stack in Dockhand neu bereitstellen
+3. Migrationen automatisch und mit Fehlermeldung beim Start ausführen
+4. Gesundheitsprüfung verifizieren
 
 ## 14. Sicherheit und Datenschutz
 

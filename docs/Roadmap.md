@@ -45,8 +45,8 @@ Frameworkwahl ausdrücklich entschieden werden.
 - [x] ARM64-Image auf echter Raspberry-Pi-Hardware testen (bisher erfolgreich).
 - [x] Manuelles Backup und Restore auf dem Raspberry Pi über die SQLite-
   Backup-API im Container testen (nicht mit `scripts/database.py`).
-- [ ] Updates und Neustarts dort mit echten Nutzdaten prüfen.
-- [x] Erfolgreichen ARM64-Test in `Planung.txt` abhaken.
+- [x] Updates und Neustarts dort mit echten Nutzdaten prüfen.
+- [x] Erfolgreichen ARM64-Test in `Planung.md` abhaken.
 
 ### B. Bedienbarer Restore
 
