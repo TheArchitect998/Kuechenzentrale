@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -15,6 +17,7 @@ from app.schemas.recipe import (
     RecipeDetail,
     RecipeIngredientOutput,
     RecipePage,
+    RecipeRatingUpdate,
     RecipeSummary,
     RecipeUpdate,
 )
@@ -50,6 +53,7 @@ def to_summary(recipe: Recipe) -> RecipeSummary:
         base_servings=recipe.base_servings,
         preparation_minutes=recipe.preparation_minutes,
         cooking_minutes=recipe.cooking_minutes,
+        rating=recipe.rating,
         categories=[category.name for category in recipe.categories],
         tags=[tag.name for tag in recipe.tags],
         ingredient_names=[item.ingredient.name for item in recipe.ingredients],
@@ -110,6 +114,10 @@ def list_recipes(
     search: str | None = Query(default=None, max_length=200),
     category: str | None = Query(default=None, max_length=100),
     tag: str | None = Query(default=None, max_length=100),
+    rating: int | None = Query(default=None, ge=1, le=5),
+    unrated: bool = Query(default=False),
+    sort_by: Literal["updated", "rating"] = Query(default="updated"),
+    sort_order: Literal["asc", "desc"] = Query(default="desc"),
     archived: bool = Query(default=False),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=24, ge=1, le=100),
@@ -142,11 +150,22 @@ def list_recipes(
         statement = statement.where(Recipe.tags.any(Tag.normalized_name == normalized))
         count_statement = count_statement.where(Recipe.tags.any(Tag.normalized_name == normalized))
 
+    if rating is not None:
+        statement = statement.where(Recipe.rating == rating)
+        count_statement = count_statement.where(Recipe.rating == rating)
+    if unrated:
+        statement = statement.where(Recipe.rating.is_(None))
+        count_statement = count_statement.where(Recipe.rating.is_(None))
+
     total = db.scalar(count_statement) or 0
+    ordering = [Recipe.rating.is_(None).asc()]
+    if sort_by == "rating":
+        ordering.append(Recipe.rating.desc() if sort_order == "desc" else Recipe.rating.asc())
+    ordering.extend((Recipe.updated_at.desc(), Recipe.id.desc()))
     recipes = db.scalars(
         statement.distinct()
         .options(*recipe_options())
-        .order_by(Recipe.updated_at.desc(), Recipe.id.desc())
+        .order_by(*ordering)
         .offset((page - 1) * page_size)
         .limit(page_size)
     ).all()
@@ -170,6 +189,16 @@ def create_recipe(data: RecipeCreate, db: Session = Depends(get_db)) -> RecipeDe
 
 @router.get("/recipes/{recipe_id}", response_model=RecipeDetail)
 def read_recipe(recipe_id: int, db: Session = Depends(get_db)) -> RecipeDetail:
+    return to_detail(get_recipe(db, recipe_id))
+
+
+@router.put("/recipes/{recipe_id}/rating", response_model=RecipeDetail)
+def update_recipe_rating(
+    recipe_id: int, data: RecipeRatingUpdate, db: Session = Depends(get_db)
+) -> RecipeDetail:
+    recipe = get_recipe(db, recipe_id)
+    recipe.rating = data.rating
+    save_or_conflict(db)
     return to_detail(get_recipe(db, recipe_id))
 
 

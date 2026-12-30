@@ -568,6 +568,52 @@ h1 {
   line-height: 1.6;
 }
 
+.recipe-rating {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin: 0 0 12px;
+}
+
+.recipe-rating button {
+  display: grid;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #a3aa9d;
+  cursor: pointer;
+  font: inherit;
+  font-size: 25px;
+  line-height: 1;
+}
+
+.recipe-rating button:hover {
+  background: #f5f6f2;
+}
+
+.recipe-rating button.recipe-rating-filled {
+  color: #a67b1f;
+}
+
+.recipe-rating button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.recipe-rating .recipe-rating-clear {
+  min-width: 76px;
+  padding: 0 8px;
+  color: #72796f;
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .recipe-card-meta {
   display: flex;
   flex-wrap: wrap;

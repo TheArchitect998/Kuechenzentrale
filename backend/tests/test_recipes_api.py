@@ -122,6 +122,47 @@ def test_recipe_validation_rejects_invalid_servings_and_ambiguous_amount(
     assert client.post("/api/recipes", json=ambiguous_amount).status_code == 422
 
 
+def test_recipe_rating_can_be_set_cleared_filtered_and_sorted(client: TestClient) -> None:
+    five = client.post("/api/recipes", json=recipe_data("Five stars")).json()
+    three = client.post("/api/recipes", json=recipe_data("Three stars")).json()
+    client.post("/api/recipes", json=recipe_data("Unrated"))
+    assert five["rating"] is None
+
+    rated_five = client.put(f"/api/recipes/{five['id']}/rating", json={"rating": 5})
+    rated_three = client.put(f"/api/recipes/{three['id']}/rating", json={"rating": 3})
+    assert rated_five.status_code == 200
+    assert rated_five.json()["rating"] == 5
+    assert rated_three.json()["rating"] == 3
+
+    recently_changed = client.get("/api/recipes").json()["items"]
+    assert recently_changed[-1]["title"] == "Unrated"
+    descending = client.get(
+        "/api/recipes", params={"sort_by": "rating", "sort_order": "desc"}
+    ).json()["items"]
+    assert [(recipe["title"], recipe["rating"]) for recipe in descending] == [
+        ("Five stars", 5),
+        ("Three stars", 3),
+        ("Unrated", None),
+    ]
+    ascending = client.get(
+        "/api/recipes", params={"sort_by": "rating", "sort_order": "asc"}
+    ).json()["items"]
+    assert [(recipe["title"], recipe["rating"]) for recipe in ascending] == [
+        ("Three stars", 3),
+        ("Five stars", 5),
+        ("Unrated", None),
+    ]
+    assert client.get("/api/recipes", params={"rating": 3}).json()["items"][0]["id"] == three["id"]
+    unrated_items = client.get("/api/recipes", params={"unrated": True}).json()["items"]
+    assert [(recipe["title"], recipe["rating"]) for recipe in unrated_items] == [("Unrated", None)]
+
+    cleared = client.put(f"/api/recipes/{five['id']}/rating", json={"rating": None})
+    assert cleared.status_code == 200
+    assert cleared.json()["rating"] is None
+    assert client.put(f"/api/recipes/{three['id']}/rating", json={"rating": 0}).status_code == 422
+    assert client.put(f"/api/recipes/{three['id']}/rating", json={"rating": 6}).status_code == 422
+
+
 def test_stale_recipe_version_returns_conflict(client: TestClient) -> None:
     recipe = client.post("/api/recipes", json=recipe_data()).json()
     update = recipe_data("Neue Suppe")

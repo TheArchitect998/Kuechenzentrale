@@ -34,8 +34,9 @@ Reihenfolge und Umfang bleiben offen.
 
 ## Rezepte
 
-- [ ] **Sternebewertung:** 1 bis 5 Sterne je Rezept, änderbar, „nicht
-      bewertet“ als Standard. Nach Bewertung sortieren und filtern.
+- [x] **Sternebewertung:** 1 bis 5 Sterne je Rezept, änderbar und entfernbar,
+      „nicht bewertet“ als Standard. Nach Bewertung filtern und sortieren;
+      unbewertete Rezepte bleiben zuletzt.
 - [ ] **Import per URL:** strukturierte Daten der Seite auslesen
       (schema.org/Recipe), Vorschau vor dem Speichern wie beim PDF-Import.
 - [ ] **Kochmodus:** ein Schritt pro Ansicht, große Schrift, Timer, Display

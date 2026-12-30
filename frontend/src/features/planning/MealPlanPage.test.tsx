@@ -32,6 +32,7 @@ const recipe = {
   base_servings: 4,
   preparation_minutes: 10,
   cooking_minutes: 20,
+  rating: null,
   categories: [],
   tags: [],
   ingredient_names: ["Karotten"],

@@ -14,6 +14,7 @@ export interface RecipeSummary {
   base_servings: number;
   preparation_minutes: number | null;
   cooking_minutes: number | null;
+  rating: number | null;
   categories: string[];
   tags: string[];
   ingredient_names: string[];
@@ -60,6 +61,10 @@ export interface RecipePage {
   page: number;
   page_size: number;
 }
+
+export type RecipeRatingFilter = number | "unrated";
+export type RecipeSortBy = "updated" | "rating";
+export type RecipeSortOrder = "asc" | "desc";
 
 export interface RecipeImportPreview {
   title: string;

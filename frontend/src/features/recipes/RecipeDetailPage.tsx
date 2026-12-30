@@ -4,10 +4,12 @@ import {
   ApiError,
   archiveRecipe,
   getRecipe,
+  rateRecipe,
   restoreRecipe,
 } from "../../api/recipes";
 import type { RecipeDetail } from "../../types/recipe";
 import { formatAmount } from "../../utils/formatAmount";
+import RecipeRating from "./RecipeRating";
 
 function RecipeDetailPage() {
   const { recipeId } = useParams();
@@ -90,6 +92,22 @@ function RecipeDetailPage() {
     }
   }
 
+  async function changeRating(rating: number | null) {
+    if (!recipe) {
+      return;
+    }
+    try {
+      setRecipe(await rateRecipe(recipe.id, rating));
+      setError(null);
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Die Bewertung konnte nicht gespeichert werden.",
+      );
+    }
+  }
+
   if (error && !recipe) {
     return (
       <p className="form-message form-message-error" role="alert">
@@ -119,6 +137,7 @@ function RecipeDetailPage() {
           </p>
           <h1>{recipe.title}</h1>
           {recipe.description && <p className="intro">{recipe.description}</p>}
+          <RecipeRating rating={recipe.rating} onChange={changeRating} />
           {recipe.is_archived && (
             <p className="archived-notice">
               Dieses Rezept ist archiviert. Bestehende Wochenplaneinträge

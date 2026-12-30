@@ -98,3 +98,6 @@ Manuelle Kategorien haben stets Vorrang.
 Die Einkaufsliste lässt sich nach Kategorien drucken oder lokal als PDF
 erzeugen und teilen; ohne unterstützte Web Share API wird die PDF-Datei
 heruntergeladen.
+Rezepte können mit einem bis fünf Sternen bewertet werden. Bewertungen lassen
+sich ändern oder entfernen; Rezepte können danach gefiltert und sortiert
+werden, unbewertete Rezepte bleiben bei der Bewertungssortierung zuletzt.

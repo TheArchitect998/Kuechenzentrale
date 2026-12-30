@@ -93,6 +93,10 @@ class RecipeUpdate(RecipeFields):
     version: int = Field(ge=1)
 
 
+class RecipeRatingUpdate(BaseModel):
+    rating: int | None = Field(ge=1, le=5)
+
+
 class RecipeIngredientOutput(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -111,6 +115,7 @@ class RecipeSummary(BaseModel):
     base_servings: int
     preparation_minutes: int | None
     cooking_minutes: int | None
+    rating: int | None
     categories: list[str]
     tags: list[str]
     ingredient_names: list[str]

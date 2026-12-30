@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { request } from "./recipes";
+import { listRecipes, rateRecipe, request } from "./recipes";
 
 describe("API error responses", () => {
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -7,6 +7,53 @@ describe("API error responses", () => {
   beforeEach(() => {
     fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
+  });
+
+  describe("recipe ratings API", () => {
+    let fetchMock: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ items: [], total: 0, page: 1, page_size: 24 }),
+      });
+      vi.stubGlobal("fetch", fetchMock);
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("sends the rating filter and selected sort direction", async () => {
+      await listRecipes(
+        "",
+        1,
+        "",
+        "",
+        new AbortController().signal,
+        24,
+        false,
+        "unrated",
+        "rating",
+        "asc",
+      );
+
+      expect(fetchMock.mock.calls[0][0]).toBe(
+        "/api/recipes?page=1&page_size=24&unrated=true&sort_by=rating&sort_order=asc",
+      );
+    });
+
+    it("sends null when clearing a recipe rating", async () => {
+      await rateRecipe(8, null);
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/recipes/8/rating",
+        expect.objectContaining({
+          method: "PUT",
+          body: JSON.stringify({ rating: null }),
+        }),
+      );
+    });
   });
 
   afterEach(() => {

@@ -3,6 +3,9 @@ import type {
   RecipeImportPreview,
   RecipeInput,
   RecipePage,
+  RecipeRatingFilter,
+  RecipeSortBy,
+  RecipeSortOrder,
   RecipeUpdateInput,
 } from "../types/recipe";
 
@@ -86,6 +89,9 @@ export function listRecipes(
   signal: AbortSignal,
   pageSize = 24,
   archived = false,
+  ratingFilter?: RecipeRatingFilter,
+  sortBy: RecipeSortBy = "updated",
+  sortOrder: RecipeSortOrder = "desc",
 ): Promise<RecipePage> {
   const params = new URLSearchParams({
     page: String(page),
@@ -103,6 +109,15 @@ export function listRecipes(
   if (archived) {
     params.set("archived", "true");
   }
+  if (ratingFilter === "unrated") {
+    params.set("unrated", "true");
+  } else if (ratingFilter !== undefined) {
+    params.set("rating", String(ratingFilter));
+  }
+  if (sortBy !== "updated") {
+    params.set("sort_by", sortBy);
+    params.set("sort_order", sortOrder);
+  }
   return request(`/recipes?${params}`, { signal });
 }
 
@@ -119,6 +134,16 @@ export function getRecipe(
   signal?: AbortSignal,
 ): Promise<RecipeDetail> {
   return request(`/recipes/${id}`, { signal });
+}
+
+export function rateRecipe(
+  id: number,
+  rating: number | null,
+): Promise<RecipeDetail> {
+  return request(`/recipes/${id}/rating`, {
+    method: "PUT",
+    body: JSON.stringify({ rating }),
+  });
 }
 
 export function createRecipe(recipe: RecipeInput): Promise<RecipeDetail> {

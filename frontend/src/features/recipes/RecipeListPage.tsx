@@ -1,13 +1,45 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { listRecipeLabels, listRecipes } from "../../api/recipes";
+import { listRecipeLabels, listRecipes, rateRecipe } from "../../api/recipes";
 import type { RecipePage } from "../../types/recipe";
+import RecipeRating from "./RecipeRating";
+
+type RatingFilter = "all" | "unrated" | "1" | "2" | "3" | "4" | "5";
+type RecipeSort = "updated" | "rating-desc" | "rating-asc";
+
+function parseRatingFilter(value: string): RatingFilter | null {
+  switch (value) {
+    case "all":
+    case "unrated":
+    case "1":
+    case "2":
+    case "3":
+    case "4":
+    case "5":
+      return value;
+    default:
+      return null;
+  }
+}
+
+function parseRecipeSort(value: string): RecipeSort | null {
+  switch (value) {
+    case "updated":
+    case "rating-desc":
+    case "rating-asc":
+      return value;
+    default:
+      return null;
+  }
+}
 
 function RecipeListPage({ archived = false }: { archived?: boolean }) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [category, setCategory] = useState("");
   const [tag, setTag] = useState("");
+  const [ratingFilter, setRatingFilter] = useState<RatingFilter>("all");
+  const [sort, setSort] = useState<RecipeSort>("updated");
   const [categories, setCategories] = useState<string[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [result, setResult] = useState<RecipePage | null>(null);
@@ -16,7 +48,26 @@ function RecipeListPage({ archived = false }: { archived?: boolean }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    listRecipes(search, page, category, tag, controller.signal, 24, archived)
+    const filter =
+      ratingFilter === "all"
+        ? undefined
+        : ratingFilter === "unrated"
+          ? ratingFilter
+          : Number(ratingFilter);
+    const sortBy = sort === "updated" ? "updated" : "rating";
+    const sortOrder = sort === "rating-asc" ? "asc" : "desc";
+    listRecipes(
+      search,
+      page,
+      category,
+      tag,
+      controller.signal,
+      24,
+      archived,
+      filter,
+      sortBy,
+      sortOrder,
+    )
       .then((data) => {
         setResult(data);
         setError(null);
@@ -31,7 +82,7 @@ function RecipeListPage({ archived = false }: { archived?: boolean }) {
         }
       });
     return () => controller.abort();
-  }, [search, page, category, tag, archived]);
+  }, [search, page, category, tag, ratingFilter, sort, archived]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -58,6 +109,31 @@ function RecipeListPage({ archived = false }: { archived?: boolean }) {
   const pageCount = result
     ? Math.max(1, Math.ceil(result.total / result.page_size))
     : 1;
+
+  async function changeRating(recipeId: number, rating: number | null) {
+    try {
+      const updated = await rateRecipe(recipeId, rating);
+      setResult((current) =>
+        current
+          ? {
+              ...current,
+              items: current.items.map((recipe) =>
+                recipe.id === recipeId
+                  ? { ...recipe, rating: updated.rating }
+                  : recipe,
+              ),
+            }
+          : current,
+      );
+      setError(null);
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Die Bewertung konnte nicht gespeichert werden.",
+      );
+    }
+  }
 
   return (
     <section className="recipe-page">
@@ -141,6 +217,46 @@ function RecipeListPage({ archived = false }: { archived?: boolean }) {
             ))}
           </select>
         </label>
+        <label>
+          Bewertung
+          <select
+            value={ratingFilter}
+            onChange={(event) => {
+              const nextFilter = parseRatingFilter(event.currentTarget.value);
+              if (nextFilter !== null) {
+                setRatingFilter(nextFilter);
+                setPage(1);
+              }
+            }}
+          >
+            <option value="all">Alle Bewertungen</option>
+            <option value="unrated">Nicht bewertet</option>
+            {Array.from({ length: 5 }, (_, index) => index + 1).map(
+              (rating) => (
+                <option key={rating} value={rating}>
+                  {rating} {rating === 1 ? "Stern" : "Sterne"}
+                </option>
+              ),
+            )}
+          </select>
+        </label>
+        <label>
+          Sortierung
+          <select
+            value={sort}
+            onChange={(event) => {
+              const nextSort = parseRecipeSort(event.currentTarget.value);
+              if (nextSort !== null) {
+                setSort(nextSort);
+                setPage(1);
+              }
+            }}
+          >
+            <option value="updated">Zuletzt geändert</option>
+            <option value="rating-desc">Bewertung: höchste zuerst</option>
+            <option value="rating-asc">Bewertung: niedrigste zuerst</option>
+          </select>
+        </label>
       </div>
 
       {filterError && (
@@ -196,6 +312,10 @@ function RecipeListPage({ archived = false }: { archived?: boolean }) {
                     recipe.ingredient_names.join(" · ") ||
                     "Noch keine Beschreibung"}
                 </p>
+                <RecipeRating
+                  rating={recipe.rating}
+                  onChange={(rating) => changeRating(recipe.id, rating)}
+                />
                 <div className="recipe-card-meta">
                   {recipe.preparation_minutes !== null && (
                     <span>{recipe.preparation_minutes} Min. Vorbereitung</span>

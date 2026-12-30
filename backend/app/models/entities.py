@@ -39,7 +39,13 @@ recipe_tags = Table(
 
 class Recipe(Base):
     __tablename__ = "recipes"
-    __table_args__ = (Index("ix_recipes_title", "title"),)
+    __table_args__ = (
+        CheckConstraint(
+            "rating IS NULL OR rating BETWEEN 1 AND 5",
+            name="ck_recipes_rating",
+        ),
+        Index("ix_recipes_title", "title"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -48,6 +54,7 @@ class Recipe(Base):
     base_servings: Mapped[int] = mapped_column(Integer, nullable=False)
     preparation_minutes: Mapped[int | None] = mapped_column(Integer)
     cooking_minutes: Mapped[int | None] = mapped_column(Integer)
+    rating: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.current_timestamp()
     )
