@@ -57,6 +57,73 @@ ist. Bei einer neuen Installation werden ausstehende Alembic-Migrationen vor
 dem Start des Webservers angewendet. Schlägt eine Migration fehl, prüfe die
 Containerlogs und lösche das Datenvolume nicht.
 
+## Installation mit Dockhand und Admin-Konto
+
+Für eine bestehende Installation zuerst ein
+[Datenbank-Backup](#dockhand-ohne-lokalen-clone) erstellen. Den vorhandenen
+Stack weiterverwenden und dessen Volume nicht löschen: Ein neuer Stackname
+kann ein neues, leeres Compose-Volume erzeugen.
+
+1. Stelle sicher, dass die gewünschte Version im Git-Repository und Branch
+   verfügbar ist. Lokale Commits müssen zuerst auf den verwendeten Remote-Branch
+   übertragen werden; Dockhand kann nicht auf nicht veröffentlichte lokale
+   Commits zugreifen.
+2. In Dockhand den vorhandenen Stack bearbeiten oder für eine Neuinstallation
+   einen Git-Stack anlegen:
+   - Repository: `https://github.com/TheArchitect998/Rezeptplaner.git`
+   - Branch: `main` beziehungsweise der verwendete Branch
+   - Compose-Datei: `compose.yaml`
+   - **„Images beim Bereitstellen bauen“** aktivieren.
+3. In den Stack-Umgebungsvariablen die Anmeldung aktivieren:
+
+   ```text
+   AUTH_ENABLED=true
+   AUTH_SECURE_COOKIE=false
+   APP_PORT=8180
+   ```
+
+   Bei einem bestehenden Stack den bisher verwendeten `APP_PORT` beibehalten,
+   falls er abweicht. `AUTH_SECURE_COOKIE=false` gilt für HTTP im
+   vertrauenswürdigen Netz beziehungsweise VPN.
+4. Den Stack bereitstellen und warten, bis der App-Container läuft. Beim Start
+   werden ausstehende Migrationen angewendet. Prüfe bei Fehlern die
+   Containerlogs und lösche das Datenvolume nicht.
+5. In Dockhand das interaktive Terminal des Rezeptplaner-App-Containers öffnen
+   und das Administratorkonto anlegen:
+
+   ```sh
+   python -m app.manage create-admin
+   ```
+
+   Alternativ auf dem Docker-Host per SSH den Containernamen mit `docker ps`
+   ermitteln und einsetzen:
+
+   ```sh
+   docker exec -it <containername> python -m app.manage create-admin
+   ```
+
+   Benutzername und Passwort werden interaktiv abgefragt. Das Passwort muss
+   mindestens 12 Zeichen lang sein und wird nicht in die Befehlszeile
+   geschrieben. Wenn bereits ein Administratorkonto existiert, dieses
+   verwenden; der Befehl legt kein zweites an.
+6. Im Browser `http://<server-ip>:8180` aufrufen; bei geändertem `APP_PORT`
+   den entsprechenden Port verwenden. Als Administrator anmelden, für den
+   **Standardhaushalt** einen Zugang einrichten und bei Bedarf weitere
+   Haushalte anlegen. Danach als Admin abmelden und mit einem Haushaltszugang
+   anmelden.
+
+Die Anmeldung ist hier bereits bei der ersten Bereitstellung aktiviert. Bis
+das Administratorkonto eingerichtet ist, kann sich niemand anmelden. Das
+Admin-Konto dient ausschließlich der Haushaltsverwaltung. Bei einem privaten
+Git-Repository benötigt Dockhand einen Deploy Key oder ein Token mit
+Lesezugriff; Zugangsdaten gehören nicht in die Repository-URL.
+
+Auch mit Anmeldung darf der Dienst nicht direkt ins Internet freigegeben
+werden. Für den Zugriff von unterwegs ist ein VPN vorgesehen; auch die
+Verbindung vom VPN-Endpunkt zum Server muss vertrauenswürdig sein. Weitere
+Hinweise zu bestehenden Daten und den Betriebsarten stehen unter
+[Optionale Anmeldung und Haushalte](#optionale-anmeldung-und-haushalte).
+
 ## Optionale Anmeldung und Haushalte
 
 Standardmäßig ist die Anmeldung deaktiviert. In diesem Modus ist der
