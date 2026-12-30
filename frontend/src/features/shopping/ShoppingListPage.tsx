@@ -15,6 +15,11 @@ import type {
 } from "../../types/shopping";
 import { formatAmount } from "../../utils/formatAmount";
 import {
+  createShoppingListPdf,
+  shareOrDownloadShoppingPdf,
+  shoppingItemQuantity,
+} from "./shoppingPdf";
+import {
   formatDateInput,
   formatShortDate,
   formatShortDayName,
@@ -75,6 +80,17 @@ function ShoppingListPage() {
   }, [weekStart, refreshVersion]);
 
   const items = isCurrentList ? shoppingList.items : [];
+  const openItems = items.filter((item) => !item.checked);
+  const openGroupedItems = openItems.reduce<Record<string, ShoppingListItem[]>>(
+    (groups, item) => {
+      (groups[item.category] ??= []).push(item);
+      return groups;
+    },
+    {},
+  );
+  const sortedOpenCategories = Object.entries(openGroupedItems).sort(
+    ([left], [right]) => left.localeCompare(right, "de"),
+  );
   const visibleItems = items.filter((item) => {
     if (filter === "open" && item.checked) {
       return false;
@@ -243,9 +259,79 @@ function ShoppingListPage() {
     }
   }
 
+  function printList() {
+    window.print();
+  }
+
+  async function shareList() {
+    try {
+      const pdf = await createShoppingListPdf(weekStart, openItems);
+      await shareOrDownloadShoppingPdf(pdf, weekStart);
+    } catch (cause) {
+      if (cause instanceof DOMException && cause.name === "AbortError") {
+        return;
+      }
+      setError(
+        messageFromError(
+          cause,
+          "Die Einkaufsliste konnte nicht geteilt werden.",
+        ),
+      );
+    }
+  }
+
   const todayWeekStart = formatDateInput(mondayOf(new Date()));
   return (
     <section className="shopping-page">
+      {isCurrentList && (
+        <div className="shopping-print-actions">
+          <button
+            className="button button-secondary"
+            type="button"
+            onClick={printList}
+          >
+            Drucken
+          </button>
+          <button
+            className="button button-primary"
+            type="button"
+            onClick={() => void shareList()}
+          >
+            Als PDF teilen
+          </button>
+        </div>
+      )}
+      {isCurrentList && (
+        <section className="shopping-print-sheet" aria-hidden="true">
+          <h1>Einkaufsliste</h1>
+          <p>Woche {formatWeekRange(weekStart)}</p>
+          <p>
+            {openItems.length} offene{" "}
+            {openItems.length === 1 ? "Position" : "Positionen"}
+          </p>
+          {sortedOpenCategories.length > 0 ? (
+            sortedOpenCategories.map(([category, categoryItems]) => (
+              <section className="shopping-print-group" key={category}>
+                <h2>{category}</h2>
+                <ul>
+                  {categoryItems.map((item) => (
+                    <li key={item.id}>
+                      <span
+                        className="shopping-print-checkbox"
+                        aria-hidden="true"
+                      />
+                      <span className="shopping-print-name">{item.name}</span>
+                      <strong>{shoppingItemQuantity(item)}</strong>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))
+          ) : (
+            <p>Keine offenen Artikel.</p>
+          )}
+        </section>
+      )}
       <div className="shopping-page-heading">
         <div>
           <p className="eyebrow">GUT VORBEREITET</p>
@@ -375,164 +461,159 @@ function ShoppingListPage() {
               <p className="empty-state">Keine Einträge in diesem Filter.</p>
             ) : (
               <div className="shopping-groups">
-                {sortedCategories.map(
-                  ([category, categoryItems]) => (
-                    <section className="shopping-group" key={category}>
-                      <h3>{category}</h3>
-                      <ul>
-                        {categoryItems.map((item) => (
-                          <li
-                            className={`shopping-item ${item.checked ? "shopping-item-checked" : ""}`}
-                            key={item.id}
-                          >
-                            <label className="shopping-item-check">
-                              <input
-                                aria-label={`${item.name} erledigt`}
-                                checked={item.checked}
-                                disabled={savingItem !== null}
-                                type="checkbox"
-                                onChange={(event) =>
-                                  void saveItem(item, {
-                                    checked: event.target.checked,
-                                  })
-                                }
-                              />
-                              <span
-                                className="shopping-checkbox"
-                                aria-hidden="true"
-                              />
-                            </label>
-                            <div className="shopping-item-main">
-                              <div className="shopping-item-heading">
-                                <strong>{item.name}</strong>
-                                {item.manual && (
-                                  <span className="manual-badge">Manuell</span>
-                                )}
-                              </div>
-                              <div className="shopping-item-editors">
-                                <label>
-                                  <span className="visually-hidden">
-                                    Menge für {item.name}
-                                  </span>
-                                  <input
-                                    key={`${item.id}:${item.amount ?? ""}:${item.amount_text ?? ""}`}
-                                    aria-label={`Menge für ${item.name}`}
-                                    defaultValue={
-                                      item.amount !== null
-                                        ? formatAmount(item.amount)
-                                        : (item.amount_text ?? "")
-                                    }
-                                    disabled={savingItem !== null}
-                                    inputMode="decimal"
-                                    onBlur={(event) =>
-                                      void saveQuantity(
-                                        item,
-                                        event.currentTarget.value,
-                                      )
-                                    }
-                                  />
-                                </label>
-                                <label>
-                                  <span className="visually-hidden">
-                                    Einheit für {item.name}
-                                  </span>
-                                  <input
-                                    key={`${item.id}:${item.unit ?? ""}`}
-                                    aria-label={`Einheit für ${item.name}`}
-                                    defaultValue={item.unit ?? ""}
-                                    disabled={savingItem !== null}
-                                    placeholder="Einheit"
-                                    onBlur={(event) =>
-                                      void saveItem(item, {
-                                        unit_override:
-                                          event.currentTarget.value.trim() ||
-                                          null,
-                                      })
-                                    }
-                                  />
-                                </label>
-                                {item.amount === null && !item.amount_text && (
-                                  <span className="shopping-unspecified">
-                                    Menge offen
-                                  </span>
-                                )}
-                              </div>
-                              {item.sources.length > 0 && (
-                                <details className="shopping-sources">
-                                  <summary>
-                                    {item.sources.length === 1
-                                      ? "Aus 1 geplantem Gericht"
-                                      : `Aus ${item.sources.length} geplanten Gerichten`}
-                                  </summary>
-                                  <ul>
-                                    {item.sources.map((source, index) => (
-                                      <li
-                                        key={`${source.recipe_id}-${source.planned_date}-${index}`}
-                                      >
-                                        <strong>{source.recipe_title}</strong>
-                                        <time dateTime={source.planned_date}>
-                                          {formatShortDate(
-                                            new Date(
-                                              `${source.planned_date}T12:00:00`,
-                                            ),
-                                          )}
-                                        </time>
-                                        {source.note && (
-                                          <span>{source.note}</span>
-                                        )}
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </details>
+                {sortedCategories.map(([category, categoryItems]) => (
+                  <section className="shopping-group" key={category}>
+                    <h3>{category}</h3>
+                    <ul>
+                      {categoryItems.map((item) => (
+                        <li
+                          className={`shopping-item ${item.checked ? "shopping-item-checked" : ""}`}
+                          key={item.id}
+                        >
+                          <label className="shopping-item-check">
+                            <input
+                              aria-label={`${item.name} erledigt`}
+                              checked={item.checked}
+                              disabled={savingItem !== null}
+                              type="checkbox"
+                              onChange={(event) =>
+                                void saveItem(item, {
+                                  checked: event.target.checked,
+                                })
+                              }
+                            />
+                            <span
+                              className="shopping-checkbox"
+                              aria-hidden="true"
+                            />
+                          </label>
+                          <div className="shopping-item-main">
+                            <div className="shopping-item-heading">
+                              <strong>{item.name}</strong>
+                              {item.manual && (
+                                <span className="manual-badge">Manuell</span>
                               )}
                             </div>
-                            <label className="shopping-category-select">
-                              <span className="visually-hidden">
-                                Kategorie für {item.name}
-                              </span>
-                              <select
-                                aria-label={`Kategorie für ${item.name}`}
-                                value={item.category_override ?? ""}
-                                disabled={savingItem !== null}
-                                onChange={(event) =>
-                                  void saveItem(item, {
-                                    category_override:
-                                      event.target.value || null,
-                                  })
-                                }
-                              >
-                                <option value="">
-                                  Automatisch ({item.category})
-                                </option>
-                                {shoppingList.categories.map(
-                                  (categoryOption) => (
-                                    <option
-                                      key={categoryOption}
-                                      value={categoryOption}
+                            <div className="shopping-item-editors">
+                              <label>
+                                <span className="visually-hidden">
+                                  Menge für {item.name}
+                                </span>
+                                <input
+                                  key={`${item.id}:${item.amount ?? ""}:${item.amount_text ?? ""}`}
+                                  aria-label={`Menge für ${item.name}`}
+                                  defaultValue={
+                                    item.amount !== null
+                                      ? formatAmount(item.amount)
+                                      : (item.amount_text ?? "")
+                                  }
+                                  disabled={savingItem !== null}
+                                  inputMode="decimal"
+                                  onBlur={(event) =>
+                                    void saveQuantity(
+                                      item,
+                                      event.currentTarget.value,
+                                    )
+                                  }
+                                />
+                              </label>
+                              <label>
+                                <span className="visually-hidden">
+                                  Einheit für {item.name}
+                                </span>
+                                <input
+                                  key={`${item.id}:${item.unit ?? ""}`}
+                                  aria-label={`Einheit für ${item.name}`}
+                                  defaultValue={item.unit ?? ""}
+                                  disabled={savingItem !== null}
+                                  placeholder="Einheit"
+                                  onBlur={(event) =>
+                                    void saveItem(item, {
+                                      unit_override:
+                                        event.currentTarget.value.trim() ||
+                                        null,
+                                    })
+                                  }
+                                />
+                              </label>
+                              {item.amount === null && !item.amount_text && (
+                                <span className="shopping-unspecified">
+                                  Menge offen
+                                </span>
+                              )}
+                            </div>
+                            {item.sources.length > 0 && (
+                              <details className="shopping-sources">
+                                <summary>
+                                  {item.sources.length === 1
+                                    ? "Aus 1 geplantem Gericht"
+                                    : `Aus ${item.sources.length} geplanten Gerichten`}
+                                </summary>
+                                <ul>
+                                  {item.sources.map((source, index) => (
+                                    <li
+                                      key={`${source.recipe_id}-${source.planned_date}-${index}`}
                                     >
-                                      {categoryOption}
-                                    </option>
-                                  ),
-                                )}
-                              </select>
-                            </label>
-                            {item.manual && (
-                              <button
-                                className="shopping-remove"
-                                type="button"
-                                aria-label={`${item.name} entfernen`}
-                                disabled={savingItem !== null}
-                                onClick={() => void removeManualItem(item)}
-                              >
-                                ×
-                              </button>
+                                      <strong>{source.recipe_title}</strong>
+                                      <time dateTime={source.planned_date}>
+                                        {formatShortDate(
+                                          new Date(
+                                            `${source.planned_date}T12:00:00`,
+                                          ),
+                                        )}
+                                      </time>
+                                      {source.note && (
+                                        <span>{source.note}</span>
+                                      )}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </details>
                             )}
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  ),
-                )}
+                          </div>
+                          <label className="shopping-category-select">
+                            <span className="visually-hidden">
+                              Kategorie für {item.name}
+                            </span>
+                            <select
+                              aria-label={`Kategorie für ${item.name}`}
+                              value={item.category_override ?? ""}
+                              disabled={savingItem !== null}
+                              onChange={(event) =>
+                                void saveItem(item, {
+                                  category_override: event.target.value || null,
+                                })
+                              }
+                            >
+                              <option value="">
+                                Automatisch ({item.category})
+                              </option>
+                              {shoppingList.categories.map((categoryOption) => (
+                                <option
+                                  key={categoryOption}
+                                  value={categoryOption}
+                                >
+                                  {categoryOption}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          {item.manual && (
+                            <button
+                              className="shopping-remove"
+                              type="button"
+                              aria-label={`${item.name} entfernen`}
+                              disabled={savingItem !== null}
+                              onClick={() => void removeManualItem(item)}
+                            >
+                              ×
+                            </button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
               </div>
             )}
           </section>

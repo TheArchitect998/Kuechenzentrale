@@ -104,6 +104,43 @@ describe("ShoppingListPage", () => {
     });
   });
 
+  it("prints only open items from the selected shopping list", async () => {
+    vi.mocked(getShoppingList).mockImplementation(async (weekStart) => ({
+      ...shoppingList(weekStart, weekDates(weekStart).map(formatDateInput)),
+      items: [
+        item,
+        {
+          ...item,
+          id: "ingredient:2",
+          item_key: "ingredient:2",
+          name: "Abgehakt",
+          checked: true,
+        },
+        {
+          ...item,
+          id: "manual:3",
+          item_key: "manual:3",
+          name: "Manuell",
+          manual: true,
+          amount_text: "½ Packung",
+        },
+      ],
+    }));
+    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Drucken" }));
+
+    expect(print).toHaveBeenCalledOnce();
+    const printSheet = document.querySelector(".shopping-print-sheet");
+    expect(printSheet).toHaveTextContent("2 offene Positionen");
+    expect(printSheet).toHaveTextContent("Mehl");
+    expect(printSheet).toHaveTextContent("Manuell");
+    expect(printSheet).not.toHaveTextContent("Abgehakt");
+    print.mockRestore();
+  });
+
   it("offers and sorts the spices category", async () => {
     vi.mocked(getShoppingList).mockImplementation(async (weekStart) => ({
       ...shoppingList(weekStart, weekDates(weekStart).map(formatDateInput)),

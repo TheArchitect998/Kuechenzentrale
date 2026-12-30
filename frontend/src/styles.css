@@ -321,10 +321,15 @@ h1 {
   }
 
   .sidebar {
-    grid-row: 2;
+    position: fixed;
+    z-index: 20;
+    right: 0;
+    bottom: 0;
+    left: 0;
     padding: 8px 12px max(8px, env(safe-area-inset-bottom));
     border-top: 1px solid #e8ebe3;
     border-right: 0;
+    box-shadow: 0 -4px 16px rgb(37 44 37 / 6%);
   }
 
   .brand,
@@ -357,7 +362,7 @@ h1 {
 
   .main-content {
     grid-row: 1;
-    padding: 0 22px;
+    padding: 0 22px calc(88px + env(safe-area-inset-bottom));
   }
 
   .topbar {
@@ -1503,6 +1508,17 @@ h1 {
   font-size: 14px;
 }
 
+.shopping-print-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-bottom: 18px;
+}
+
+.shopping-print-sheet {
+  display: none;
+}
+
 .shopping-progress {
   display: grid;
   min-width: 90px;
@@ -1860,6 +1876,17 @@ h1 {
     flex-wrap: wrap;
   }
 
+  .shopping-print-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shopping-print-actions .button {
+    min-width: 0;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
   .shopping-progress {
     min-width: 60px;
     padding-top: 6px;
@@ -1920,6 +1947,101 @@ h1 {
   .shopping-manual-fields .form-field:first-child,
   .shopping-manual-fields .button {
     grid-column: 1 / -1;
+  }
+}
+
+@page {
+  size: A4 portrait;
+  margin: 14mm;
+}
+
+@media print {
+  body {
+    min-width: 0;
+    min-height: 0;
+    background: #fff;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .shopping-print-sheet,
+  .shopping-print-sheet * {
+    visibility: visible;
+  }
+
+  .shopping-print-sheet {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    color: #252c25;
+    font-family: "Segoe UI", sans-serif;
+    font-size: 10pt;
+  }
+
+  .shopping-print-sheet h1 {
+    margin: 0 0 5mm;
+    font-family: Georgia, serif;
+    font-size: 20pt;
+  }
+
+  .shopping-print-sheet > p {
+    margin: 0 0 2mm;
+    color: #5a6356;
+  }
+
+  .shopping-print-sheet > p:nth-of-type(2) {
+    margin-bottom: 6mm;
+  }
+
+  .shopping-print-group {
+    margin: 0 0 5mm;
+  }
+
+  .shopping-print-group h2 {
+    margin: 0 0 1mm;
+    padding: 2mm 3mm;
+    border-left: 3px solid #78916f;
+    background: #e8efe2;
+    color: #3e5b38;
+    font-family: "Segoe UI", sans-serif;
+    font-size: 11pt;
+    break-after: avoid;
+  }
+
+  .shopping-print-group ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .shopping-print-group li {
+    display: grid;
+    grid-template-columns: 5mm minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 3mm;
+    padding: 2mm 1mm;
+    border-bottom: 0.2mm solid #e8ebe3;
+    break-inside: avoid;
+  }
+
+  .shopping-print-checkbox {
+    width: 4mm;
+    height: 4mm;
+    align-self: center;
+    border: 0.35mm solid #7f9175;
+  }
+
+  .shopping-print-name {
+    overflow-wrap: anywhere;
+  }
+
+  .shopping-print-group li strong {
+    overflow-wrap: anywhere;
+    text-align: right;
   }
 }
 

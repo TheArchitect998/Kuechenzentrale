@@ -7,39 +7,39 @@ Reihenfolge und Umfang bleiben offen.
 ## Zuerst angehen
 
 - [ ] **Automatisches Backup:** nächtlich sichern, die letzten Stände behalten
-  und eine Kopie auf ein anderes Gerät legen. Restore gelegentlich testen.
+      und eine Kopie auf ein anderes Gerät legen. Restore gelegentlich testen.
 - [ ] **„Immer da“-Zutaten:** Salz, Pfeffer und Ähnliches markieren, damit sie
-  die Einkaufsliste nicht füllen. Einfache Vorstufe zur Vorratsliste.
+      die Einkaufsliste nicht füllen. Einfache Vorstufe zur Vorratsliste.
 
 ## Einkaufen
 
-- [ ] **Drucken und als PDF teilen:** Einkaufsliste kompakt nach Kategorien
-  mit Kästchen zum Abhaken, Woche und Anzahl im Kopf, ohne Bedienelemente.
-  Nur offene Artikel der gewählten Tage, inklusive manueller Einträge.
-  „Teilen“ übergibt das PDF an Mail oder Messenger (im Browser HTTPS nötig),
-  sonst wird es heruntergeladen.
+- [x] **Drucken und als PDF teilen:** Einkaufsliste kompakt nach Kategorien
+      mit Kästchen zum Abhaken, Woche und Anzahl im Kopf, ohne Bedienelemente.
+      Nur offene Artikel der gewählten Tage, inklusive manueller Einträge.
+      „Teilen“ übergibt das PDF an Mail oder Messenger (im Browser HTTPS nötig),
+      sonst wird es heruntergeladen.
 - [ ] **Offline-Einkaufsliste (PWA):** auch ohne Verbindung zum Heimnetz lesen
-  und abhaken, später synchronisieren. Benötigt HTTPS.
+      und abhaken, später synchronisieren. Benötigt HTTPS.
 - [ ] **Ladenreihenfolge:** Kategorien passend zum Weg durch den Supermarkt
-  sortieren.
+      sortieren.
 
 ## Vorrat und Vorschläge
- 
+
 - [ ] **Bestandsregister:** aktuelle Bestände führen, getrennt nach „immer da“
-  (nur vorhanden/fast leer) und sonstigem Vorhandenen (optional mit Menge).
-  Die Einkaufsliste berücksichtigt den Bestand.
+      (nur vorhanden/fast leer) und sonstigem Vorhandenen (optional mit Menge).
+      Die Einkaufsliste berücksichtigt den Bestand.
 - [ ] **Kochvorschläge:** aus Bestand und gespeicherten Rezepten zeigen, was
-  sofort machbar ist und wo nur wenig fehlt. Fehlendes direkt auf die
-  Einkaufsliste setzen. Zuerst mit einfachen Regeln, ohne externe Dienste.
+      sofort machbar ist und wo nur wenig fehlt. Fehlendes direkt auf die
+      Einkaufsliste setzen. Zuerst mit einfachen Regeln, ohne externe Dienste.
 
 ## Rezepte
 
 - [ ] **Sternebewertung:** 1 bis 5 Sterne je Rezept, änderbar, „nicht
-  bewertet“ als Standard. Nach Bewertung sortieren und filtern.
+      bewertet“ als Standard. Nach Bewertung sortieren und filtern.
 - [ ] **Import per URL:** strukturierte Daten der Seite auslesen
-  (schema.org/Recipe), Vorschau vor dem Speichern wie beim PDF-Import.
+      (schema.org/Recipe), Vorschau vor dem Speichern wie beim PDF-Import.
 - [ ] **Kochmodus:** ein Schritt pro Ansicht, große Schrift, Timer, Display
-  bleibt an (benötigt HTTPS).
+      bleibt an (benötigt HTTPS).
 - [ ] **Zuletzt gekocht:** zeigen, was lange nicht auf dem Tisch war.
 
 ## Wochenplan

@@ -6,8 +6,9 @@ Selbst gehosteter Rezept- und Wochenplaner. Das Projekt ist auf Docker unter
 ## Mit Docker Compose starten
 
 Voraussetzung: Docker Engine oder Docker Desktop mit Docker Compose v2.
-Bei einem Update zuerst ein erfolgreiches Datenbank-Backup erstellen, bevor
-der neue Container gebaut und gestartet wird; Migrationen laufen beim Start.
+Vor jedem Deployment oder Update zuerst ein erfolgreiches Datenbank-Backup
+erstellen, bevor der neue Container gebaut und gestartet wird; Migrationen
+laufen beim Start.
 Siehe [Backup-Anleitung](docs/installation.md#backup).
 
 ```sh
@@ -15,8 +16,7 @@ docker compose up --build -d
 ```
 
 Danach ist die Anwendung unter <http://localhost:8180> erreichbar. Der Host-
-Port 8180 ist der Standard; der Container verwendet intern weiterhin Port
-8080. Für einen anderen Host-Port eine `.env`-Datei auf Basis von `.env.example`
+Port 8180 ist der Standard; der Container verwendet intern weiterhin Port 8080. Für einen anderen Host-Port eine `.env`-Datei auf Basis von `.env.example`
 anlegen und `APP_PORT` setzen. Das benannte Volume `recipe_data` ist für
 persistente Anwendungsdaten vorgesehen.
 
@@ -95,3 +95,6 @@ Zutatennamen und bekannte Wortendungen; Zusätze wie „TK“ oder „aus dem Gl
 werden berücksichtigt, häufige vorangestellte Adjektive ignoriert. Gewürze
 bilden eine eigene Einkaufskategorie.
 Manuelle Kategorien haben stets Vorrang.
+Die Einkaufsliste lässt sich nach Kategorien drucken oder lokal als PDF
+erzeugen und teilen; ohne unterstützte Web Share API wird die PDF-Datei
+heruntergeladen.
