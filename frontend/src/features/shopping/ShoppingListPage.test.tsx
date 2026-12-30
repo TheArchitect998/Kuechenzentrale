@@ -10,6 +10,7 @@ import {
   updateShoppingItem,
   updateShoppingSelection,
 } from "../../api/shopping";
+import { uploadTransfer } from "../../api/transfer";
 import type { ShoppingList, ShoppingListItem } from "../../types/shopping";
 import {
   formatDateInput,
@@ -25,6 +26,10 @@ vi.mock("../../api/shopping", () => ({
   updateManualShoppingItem: vi.fn(),
   updateShoppingItem: vi.fn(),
   updateShoppingSelection: vi.fn(),
+}));
+vi.mock("../../api/transfer", () => ({
+  downloadTransfer: vi.fn(),
+  uploadTransfer: vi.fn(),
 }));
 
 const item: ShoppingListItem = {
@@ -86,6 +91,23 @@ describe("ShoppingListPage", () => {
     vi.mocked(updateManualShoppingItem).mockResolvedValue(item);
     vi.mocked(createManualShoppingItem).mockResolvedValue(item);
     vi.mocked(deleteManualShoppingItem).mockResolvedValue();
+  });
+
+  it("adds a JSON shopping list to the selected week", async () => {
+    vi.mocked(uploadTransfer).mockResolvedValue({ imported: 2 });
+    const user = userEvent.setup();
+    renderPage();
+    const file = new File(["{}"], "einkauf.json", { type: "application/json" });
+    await user.upload(await screen.findByLabelText("JSON importieren"), file);
+    await waitFor(() =>
+      expect(uploadTransfer).toHaveBeenCalledWith(
+        expect.stringMatching(/^\/shopping\/\d{4}-\d{2}-\d{2}$/),
+        file,
+      ),
+    );
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "2 Positionen zur Einkaufsliste hinzugefügt",
+    );
   });
 
   it("persists checking an ingredient", async () => {

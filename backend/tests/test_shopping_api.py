@@ -80,6 +80,38 @@ def plan_recipe(
     assert response.status_code == 201
 
 
+def test_shopping_json_export_and_append_import(client: TestClient) -> None:
+    week = "2026-12-07"
+    original = client.post(
+        f"/api/shopping-lists/{week}/manual",
+        json={"name": "Milch", "amount": "2", "unit": "l", "category_override": "Kühlung"},
+    ).json()
+    state_id = original["id"].split(":")[1]
+    client.put(f"/api/shopping-lists/{week}/manual/{state_id}", json={"checked": True})
+    exported = client.get(f"/api/transfer/shopping/{week}")
+    assert exported.status_code == 200
+    target_week = "2026-12-14"
+    client.post(f"/api/shopping-lists/{target_week}/manual", json={"name": "Brot"})
+    result = client.post(
+        f"/api/transfer/shopping/{target_week}",
+        files={"file": ("einkauf.json", exported.content, "application/json")},
+    )
+    assert result.json() == {"imported": 1}
+    items = client.get(f"/api/shopping-lists/{target_week}").json()["items"]
+    assert {item["name"] for item in items} == {"Brot", "Milch"}
+    milk = next(item for item in items if item["name"] == "Milch")
+    assert milk["manual"] and milk["checked"] and milk["category"] == "Kühlung"
+    assert milk["amount"] == "2.000000" and milk["unit"] == "l"
+    assert (
+        client.post(
+            f"/api/transfer/shopping/{target_week}",
+            files={"file": ("bad.json", b"{}", "application/json")},
+        ).status_code
+        == 422
+    )
+    assert len(client.get(f"/api/shopping-lists/{target_week}").json()["items"]) == 2
+
+
 def test_shopping_list_sums_compatible_units_and_keeps_text_quantities_separate(
     client: TestClient,
 ) -> None:

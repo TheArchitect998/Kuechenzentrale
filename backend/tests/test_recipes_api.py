@@ -1,3 +1,4 @@
+import json
 from collections.abc import Iterator
 from datetime import date
 from decimal import Decimal
@@ -217,6 +218,41 @@ def test_recipe_image_upload_replacement_validation_and_removal(client: TestClie
     assert client.get(url).headers["content-type"] == "image/jpeg"
     assert not client.delete(url).json()["has_image"]
     assert client.get(url).status_code == 404
+
+
+def test_recipe_json_round_trip_preview_and_invalid_import(client: TestClient) -> None:
+    recipe = client.post("/api/recipes", json=recipe_data()).json()
+    recipe_id = recipe["id"]
+    client.put(f"/api/recipes/{recipe_id}/favorite", json={"is_favorite": True})
+    client.put(f"/api/recipes/{recipe_id}/rating", json={"rating": 4})
+    buffer = BytesIO()
+    Image.new("RGB", (2, 2), "red").save(buffer, format="PNG")
+    client.put(f"/api/recipes/{recipe_id}/image", files={"file": ("bild.png", buffer.getvalue())})
+
+    exported = client.get("/api/transfer/recipes")
+    assert exported.status_code == 200
+    files = {"file": ("rezepte.json", exported.content, "application/json")}
+    preview = client.post("/api/transfer/recipes/preview", files=files)
+    assert preview.status_code == 200
+    assert preview.json()["items"][0]["duplicate"] is True
+    imported = client.post("/api/transfer/recipes/import", files=files, data={"selected": "[0]"})
+    assert imported.json() == {"imported": 1}
+    recipes = client.get("/api/recipes").json()["items"]
+    assert len(recipes) == 2
+    clone = next(item for item in recipes if item["id"] != recipe_id)
+    assert clone["is_favorite"] and clone["rating"] == 4 and clone["has_image"]
+    assert client.get(f"/api/recipes/{clone['id']}/image").content == buffer.getvalue()
+    archive = exported.json()
+    archive["recipes"][0]["image_base64"] = "not valid!"
+    invalid = {"file": ("bad.json", json.dumps(archive), "application/json")}
+    assert client.post("/api/transfer/recipes/preview", files=invalid).status_code == 422
+    assert (
+        client.post(
+            "/api/transfer/recipes/import", files=invalid, data={"selected": "[0]"}
+        ).status_code
+        == 422
+    )
+    assert client.get("/api/recipes").json()["total"] == 2
 
 
 def test_stale_recipe_version_returns_conflict(client: TestClient) -> None:

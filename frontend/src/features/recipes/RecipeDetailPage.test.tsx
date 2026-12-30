@@ -138,4 +138,21 @@ describe("RecipeDetailPage ratings", () => {
       screen.getByRole("group", { name: "Bewertung: 5 von 5 Sternen" }),
     ).toBeInTheDocument();
   });
+
+  it("opens the recipe print view", async () => {
+    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/rezepte/8"]}>
+        <Routes>
+          <Route path="/rezepte/:recipeId" element={<RecipeDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Rezept drucken" }),
+    );
+    expect(print).toHaveBeenCalledOnce();
+    print.mockRestore();
+  });
 });

@@ -12,6 +12,7 @@ import {
   uploadRecipeImage,
 } from "../../api/recipes";
 import type { RecipeDetail } from "../../types/recipe";
+import { downloadTransfer } from "../../api/transfer";
 import { formatAmount } from "../../utils/formatAmount";
 import { formatCookedDate } from "../../utils/formatCookedDate";
 import RecipeRating from "./RecipeRating";
@@ -128,6 +129,17 @@ function RecipeDetailPage() {
     }
   }
 
+  async function exportRecipe(id: number) {
+    try {
+      await downloadTransfer(`/recipes?recipe_id=${id}`, `rezept-${id}.json`);
+      setError(null);
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Export fehlgeschlagen.",
+      );
+    }
+  }
+
   if (error && !recipe) {
     return (
       <p className="form-message form-message-error" role="alert">
@@ -169,6 +181,20 @@ function RecipeDetailPage() {
           )}
         </div>
         <div className="recipe-detail-actions">
+          <button
+            className="button button-secondary"
+            type="button"
+            onClick={() => window.print()}
+          >
+            Rezept drucken
+          </button>
+          <button
+            className="button button-secondary"
+            type="button"
+            onClick={() => void exportRecipe(recipe.id)}
+          >
+            JSON exportieren
+          </button>
           <button
             className="button button-secondary"
             type="button"

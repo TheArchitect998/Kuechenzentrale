@@ -8,6 +8,7 @@ import {
   updateShoppingItem,
   updateShoppingSelection,
 } from "../../api/shopping";
+import { downloadTransfer, uploadTransfer } from "../../api/transfer";
 import type {
   ShoppingItemUpdate,
   ShoppingList,
@@ -45,6 +46,7 @@ function ShoppingListPage() {
   const [shoppingList, setShoppingList] = useState<ShoppingList | null>(null);
   const [filter, setFilter] = useState<ItemFilter>("all");
   const [error, setError] = useState<string | null>(null);
+  const [transferMessage, setTransferMessage] = useState<string | null>(null);
   const [savingItem, setSavingItem] = useState<string | null>(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [manualName, setManualName] = useState("");
@@ -117,6 +119,7 @@ function ShoppingListPage() {
     setWeekStart(nextWeekStart);
     setSelectedDates(weekDates(nextWeekStart).map(formatDateInput));
     setError(null);
+    setTransferMessage(null);
   }
 
   async function toggleDate(date: string) {
@@ -280,6 +283,38 @@ function ShoppingListPage() {
     }
   }
 
+  async function exportList() {
+    try {
+      await downloadTransfer(
+        `/shopping/${weekStart}`,
+        `einkauf-${weekStart}.json`,
+      );
+      setError(null);
+    } catch (cause) {
+      setError(messageFromError(cause, "Export fehlgeschlagen."));
+    }
+  }
+
+  async function importList(file: File) {
+    setSavingItem("import");
+    setError(null);
+    setTransferMessage(null);
+    try {
+      const result = await uploadTransfer<{ imported: number }>(
+        `/shopping/${weekStart}`,
+        file,
+      );
+      setTransferMessage(
+        `${result.imported} Positionen zur Einkaufsliste hinzugefügt.`,
+      );
+      setRefreshVersion((version) => version + 1);
+    } catch (cause) {
+      setError(messageFromError(cause, "Import fehlgeschlagen."));
+    } finally {
+      setSavingItem(null);
+    }
+  }
+
   const todayWeekStart = formatDateInput(mondayOf(new Date()));
   return (
     <section className="shopping-page">
@@ -299,6 +334,27 @@ function ShoppingListPage() {
           >
             Als PDF teilen
           </button>
+          <button
+            className="button button-secondary"
+            type="button"
+            onClick={() => void exportList()}
+          >
+            JSON exportieren
+          </button>
+          <label className="button button-secondary">
+            JSON importieren
+            <input
+              className="visually-hidden"
+              type="file"
+              accept=".json,application/json"
+              disabled={savingItem !== null}
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                if (file) void importList(file);
+              }}
+            />
+          </label>
         </div>
       )}
       {isCurrentList && (
@@ -427,6 +483,7 @@ function ShoppingListPage() {
           )}
         </p>
       )}
+      {transferMessage && <p role="status">{transferMessage}</p>}
       {isLoading && <p className="empty-state">Einkaufsliste wird geladen …</p>}
       {isCurrentList && (
         <>

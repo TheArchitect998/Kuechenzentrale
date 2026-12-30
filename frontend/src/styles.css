@@ -512,6 +512,13 @@ h1 {
   border-radius: 0.75rem;
 }
 
+.transfer-recipe {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+
 .recipe-image-section {
   display: grid;
   justify-items: start;
@@ -2041,6 +2048,26 @@ h1 {
   .shopping-print-sheet,
   .shopping-print-sheet * {
     visibility: visible;
+  }
+
+  .recipe-detail,
+  .recipe-detail * {
+    visibility: visible;
+  }
+
+  .recipe-detail {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+
+  .recipe-detail > .text-link,
+  .recipe-detail-actions,
+  .recipe-image-section label,
+  .recipe-image-section button,
+  .recipe-detail .recipe-rating {
+    display: none;
   }
 
   .shopping-print-sheet {

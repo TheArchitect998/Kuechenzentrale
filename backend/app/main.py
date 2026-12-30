@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.api.meal_plan import router as meal_plan_router
 from app.api.recipes import router as recipes_router
 from app.api.shopping import router as shopping_router
+from app.api.transfer import router as transfer_router
 from app.db.session import get_db
 
 app = FastAPI(title="Rezeptplaner", version="0.1.0")
@@ -18,6 +19,7 @@ static_dir = Path(__file__).parent / "static"
 app.include_router(recipes_router)
 app.include_router(meal_plan_router)
 app.include_router(shopping_router)
+app.include_router(transfer_router)
 
 if (static_dir / "assets").is_dir():
     app.mount("/assets", StaticFiles(directory=static_dir / "assets"), name="assets")

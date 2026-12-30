@@ -1,4 +1,5 @@
 import type { ShoppingListItem } from "../../types/shopping";
+import { downloadBlob } from "../../utils/downloadBlob";
 import { formatAmount } from "../../utils/formatAmount";
 import { formatWeekRange } from "../planning/week";
 
@@ -127,12 +128,5 @@ export async function shareOrDownloadShoppingPdf(
     return;
   }
 
-  const url = URL.createObjectURL(pdf);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = file.name;
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadBlob(pdf, file.name);
 }

@@ -107,3 +107,14 @@ hinzufügen, ersetzen und entfernen. Bilder liegen in der Datenbank und sind im
 Datenbank-Backup enthalten. Rezepte können als Favorit und ausdrücklich als
 gekocht markiert werden; die Übersicht bietet einen Favoritenfilter und eine
 Sortierung nach dem letzten Kochzeitpunkt.
+
+Rezepte können einzeln oder gesammelt als versionierte JSON-Datei inklusive
+Bild, Bewertung, Favorit und letztem Kochzeitpunkt exportiert werden. Beim
+Import zeigt eine Vorschau gleichnamige Rezepte; diese sind zunächst
+abgewählt und vorhandene Rezepte werden nicht überschrieben. Ein Export oder
+Import ist auf 50 MB begrenzt; größere Sammlungen können einzeln exportiert
+werden. Die aktuelle Einkaufsliste der ausgewählten Tage kann ebenfalls als
+JSON exportiert und einer gewählten Woche als manuelle Positionen hinzugefügt
+werden. Der Import erhält Mengen, Kategorien und Abhakstatus, aber keine
+Verknüpfung zum ursprünglichen Wochenplan. Wiederholter Import erzeugt
+weitere Positionen. Rezepte lassen sich über ihre Detailansicht drucken.

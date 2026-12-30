@@ -55,6 +55,7 @@ Frameworkwahl ausdrücklich entschieden werden.
 - [x] Rezepte mit einem bis fünf Sternen bewerten sowie nach Bewertung filtern
   und sortieren.
 - [x] Rezeptbilder, Favoriten und Anzeige zuletzt gekochter Rezepte.
+- [x] Rezepte und Einkaufslisten als JSON austauschen und Rezepte drucken.
 - [x] Offene Einkaufspositionen der gewählten Tage drucken oder als PDF teilen;
   ohne unterstützte Teilen-Funktion wird die Datei heruntergeladen.
 - [ ] Automatische Backups und „Immer da“-Zutaten umsetzen.

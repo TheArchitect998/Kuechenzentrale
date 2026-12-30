@@ -1,9 +1,7 @@
 from datetime import UTC, datetime
-from io import BytesIO
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
-from PIL import Image, UnidentifiedImageError
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
@@ -25,6 +23,7 @@ from app.schemas.recipe import (
     RecipeSummary,
     RecipeUpdate,
 )
+from app.services.images import MAX_IMAGE_BYTES, image_content_type
 from app.services.pdf_import import parse_pdf_upload
 from app.services.recipes import normalize_name, set_recipe_fields
 
@@ -247,21 +246,13 @@ async def upload_recipe_image(
     recipe_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)
 ) -> RecipeDetail:
     recipe = get_recipe(db, recipe_id)
-    data = await file.read(5 * 1024 * 1024 + 1)
-    if len(data) > 5 * 1024 * 1024:
+    data = await file.read(MAX_IMAGE_BYTES + 1)
+    if len(data) > MAX_IMAGE_BYTES:
         raise HTTPException(status_code=413, detail="Das Bild darf höchstens 5 MB groß sein.")
     try:
-        with Image.open(BytesIO(data)) as image:
-            content_type = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}.get(
-                image.format
-            )
-            if content_type is None or image.width * image.height > 20_000_000:
-                raise ValueError("Unsupported image")
-            image.verify()
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
-        raise HTTPException(
-            status_code=422, detail="Bitte ein gültiges JPEG-, PNG- oder WebP-Bild hochladen."
-        ) from exc
+        content_type = image_content_type(data)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     recipe.image_data = data
     recipe.image_content_type = content_type
     save_or_conflict(db)

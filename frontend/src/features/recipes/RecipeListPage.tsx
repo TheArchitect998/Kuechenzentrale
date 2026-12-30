@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { listRecipeLabels, listRecipes, rateRecipe } from "../../api/recipes";
+import { downloadTransfer } from "../../api/transfer";
 import type { RecipePage } from "../../types/recipe";
 import { formatCookedDate } from "../../utils/formatCookedDate";
 import RecipeRating from "./RecipeRating";
@@ -140,6 +141,17 @@ function RecipeListPage({ archived = false }: { archived?: boolean }) {
     }
   }
 
+  async function exportRecipes() {
+    try {
+      await downloadTransfer("/recipes", "rezepte.json");
+      setError(null);
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Export fehlgeschlagen.",
+      );
+    }
+  }
+
   return (
     <section className="recipe-page">
       <div className="recipe-page-heading">
@@ -166,6 +178,19 @@ function RecipeListPage({ archived = false }: { archived?: boolean }) {
             <Link className="button button-secondary" to="/rezepte/importieren">
               PDF importieren
             </Link>
+            <Link
+              className="button button-secondary"
+              to="/rezepte/json-importieren"
+            >
+              JSON importieren
+            </Link>
+            <button
+              className="button button-secondary"
+              type="button"
+              onClick={() => void exportRecipes()}
+            >
+              Alle als JSON exportieren
+            </button>
             <Link className="button button-primary" to="/rezepte/neu">
               Rezept hinzufügen <span aria-hidden="true">+</span>
             </Link>
