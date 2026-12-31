@@ -38,6 +38,53 @@ it("offers password managers a native login form", async () => {
   expect(password).toHaveAttribute("autocomplete", "current-password");
   expect(username.closest("form")).toHaveAttribute("method", "post");
   expect(username.closest("form")).toContainElement(password);
+  expect(screen.getByRole("heading", { name: "Rezeptplaner" })).toBeVisible();
+  expect(screen.getByText("Gutes Essen, gut geplant")).toBeVisible();
+});
+
+it("toggles password visibility without submitting or changing its value", async () => {
+  vi.mocked(request).mockResolvedValue({
+    enabled: true,
+    authenticated: false,
+    role: null,
+  });
+  const user = userEvent.setup();
+  render(<SessionGate>{() => null}</SessionGate>);
+
+  const password = await screen.findByLabelText("Passwort");
+  await user.type(password, "geheim");
+  await user.click(screen.getByRole("button", { name: "Passwort anzeigen" }));
+  expect(password).toHaveAttribute("type", "text");
+  expect(password).toHaveValue("geheim");
+  expect(request).toHaveBeenCalledTimes(1);
+  await user.click(screen.getByRole("button", { name: "Passwort verbergen" }));
+  expect(password).toHaveAttribute("type", "password");
+  expect(password).toHaveValue("geheim");
+});
+
+it("shows the loading state and a login error inside the form", async () => {
+  let rejectLogin!: (reason: Error) => void;
+  vi.mocked(request)
+    .mockResolvedValueOnce({ enabled: true, authenticated: false, role: null })
+    .mockImplementationOnce(
+      () => new Promise((_resolve, reject) => (rejectLogin = reject)),
+    );
+  const user = userEvent.setup();
+  render(<SessionGate>{() => null}</SessionGate>);
+
+  const username = await screen.findByLabelText("Benutzername");
+  await user.type(username, "familie");
+  await user.type(screen.getByLabelText("Passwort"), "falsch");
+  await user.click(screen.getByRole("button", { name: "Anmelden" }));
+
+  expect(
+    screen.getByRole("button", { name: "Anmeldung läuft …" }),
+  ).toBeDisabled();
+  rejectLogin(new Error("Anmeldung fehlgeschlagen."));
+  const error = await screen.findByRole("alert");
+  expect(error).toHaveTextContent("Anmeldung fehlgeschlagen.");
+  expect(username.closest("form")).toContainElement(error);
+  expect(screen.getByRole("button", { name: "Anmelden" })).toBeEnabled();
 });
 
 it("keeps the existing app accessible when login is disabled", async () => {

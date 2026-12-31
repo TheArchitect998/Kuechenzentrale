@@ -2531,6 +2531,97 @@ h1 {
     grid-column: auto;
   }
 }
+.auth-login-page {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(24px, env(safe-area-inset-top, 0px)) 20px
+    max(24px, env(safe-area-inset-bottom, 0px));
+}
+
+.auth-login-content {
+  width: 100%;
+  max-width: 400px;
+  margin: auto;
+}
+
+.auth-login-brand {
+  display: grid;
+  justify-items: center;
+  margin-bottom: 28px;
+  text-align: center;
+}
+
+.auth-login-brand .brand-mark {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 18px;
+  border-radius: 18px;
+  font-size: 30px;
+}
+
+.auth-login-brand h1 {
+  margin-bottom: 6px;
+  font-size: 34px;
+}
+
+.auth-login-brand p {
+  margin-bottom: 0;
+  color: #72796f;
+  font-size: 13px;
+}
+
+.auth-login-form {
+  display: grid;
+  gap: 20px;
+  padding: 28px;
+  border-radius: 18px;
+  box-shadow: 0 16px 40px rgb(37 44 37 / 8%);
+}
+
+.auth-login-form .form-field {
+  gap: 8px;
+  font-size: 13px;
+}
+
+.auth-login-form .form-field input {
+  min-height: 48px;
+  font-size: 16px;
+}
+
+.auth-password {
+  position: relative;
+}
+
+.auth-login-form .auth-password input {
+  padding-right: 95px;
+}
+
+.auth-password-toggle {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  bottom: 4px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #456541;
+  font:
+    600 12px "Segoe UI",
+    sans-serif;
+  cursor: pointer;
+}
+
+.auth-login-form .form-message {
+  margin: 0;
+}
+
+.auth-login-form .button {
+  width: 100%;
+  min-height: 48px;
+}
+
 .auth-page {
   max-width: 48rem;
   margin: calc(3rem + env(safe-area-inset-top, 0px)) auto 3rem;

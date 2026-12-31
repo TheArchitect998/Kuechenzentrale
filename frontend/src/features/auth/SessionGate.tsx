@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { apiErrorFromResponse, request } from "../../api/recipes";
 import { useSession } from "./useSession";
@@ -22,16 +22,20 @@ function CredentialsForm({
   submit,
   label,
   nameRequired = false,
+  login = false,
 }: {
   submit: (username: string, password: string, name: string) => Promise<void>;
   label: string;
   nameRequired?: boolean;
+  login?: boolean;
 }) {
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const passwordId = useId();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,7 +56,7 @@ function CredentialsForm({
   }
   return (
     <form
-      className="form-section"
+      className={login ? "form-section auth-login-form" : "form-section"}
       method="post"
       onSubmit={(event) => void onSubmit(event)}
     >
@@ -79,27 +83,42 @@ function CredentialsForm({
           onChange={(event) => setUsername(event.target.value)}
         />
       </label>
-      <label className="form-field">
-        Passwort
-        <input
-          name="password"
-          required
-          type="password"
-          maxLength={256}
-          autoComplete={
-            label === "Anmelden" ? "current-password" : "new-password"
-          }
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-      </label>
+      <div className="form-field">
+        <label htmlFor={passwordId}>Passwort</label>
+        <div className={login ? "auth-password" : undefined}>
+          <input
+            id={passwordId}
+            name="password"
+            required
+            type={showPassword ? "text" : "password"}
+            maxLength={256}
+            autoComplete={
+              label === "Anmelden" ? "current-password" : "new-password"
+            }
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+          {login && (
+            <button
+              className="auth-password-toggle"
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={
+                showPassword ? "Passwort verbergen" : "Passwort anzeigen"
+              }
+            >
+              {showPassword ? "Verbergen" : "Anzeigen"}
+            </button>
+          )}
+        </div>
+      </div>
       {error && (
         <p className="form-message form-message-error" role="alert">
           {error}
         </p>
       )}
       <button className="button button-primary" disabled={busy} type="submit">
-        {label}
+        {busy && login ? "Anmeldung läuft …" : label}
       </button>
     </form>
   );
@@ -255,9 +274,17 @@ export default function SessionGate({
     return <p className="empty-state">Anmeldestatus wird geladen …</p>;
   if (session.enabled && !session.authenticated)
     return (
-      <main className="auth-page">
-        <h1>Rezeptplaner: Anmeldung</h1>
-        <CredentialsForm label="Anmelden" submit={signIn} />
+      <main className="auth-login-page">
+        <div className="auth-login-content">
+          <header className="auth-login-brand">
+            <span className="brand-mark" aria-hidden="true">
+              R
+            </span>
+            <h1>Rezeptplaner</h1>
+            <p>Gutes Essen, gut geplant</p>
+          </header>
+          <CredentialsForm label="Anmelden" submit={signIn} login />
+        </div>
       </main>
     );
   if (session.enabled && session.role === "admin")
