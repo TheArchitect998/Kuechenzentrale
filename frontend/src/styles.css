@@ -131,10 +131,24 @@ a {
 
 .topbar {
   display: flex;
-  min-height: 82px;
+  min-height: calc(82px + env(safe-area-inset-top, 0px));
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
   justify-content: space-between;
+  padding: env(safe-area-inset-top, 0px) 0 0;
   border-bottom: 1px solid #e8ebe3;
+}
+
+.topbar > p {
+  margin-bottom: 0;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
 }
 
 .topbar > p,
@@ -366,7 +380,7 @@ h1 {
   }
 
   .topbar {
-    min-height: 64px;
+    min-height: calc(64px + env(safe-area-inset-top, 0px));
   }
 
   .topbar > p {
@@ -2145,6 +2159,27 @@ h1 {
 }
 
 @media (max-width: 420px) {
+  .topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 8px;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 0 8px;
+  }
+
+  .topbar-actions {
+    display: contents;
+  }
+
+  .topbar .status {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .topbar-actions > .text-button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
   .shopping-day span {
     font-size: 9px;
   }
@@ -2164,17 +2199,34 @@ h1 {
 }
 .auth-page {
   max-width: 48rem;
-  margin: 3rem auto;
+  margin: calc(3rem + env(safe-area-inset-top, 0px)) auto 3rem;
   padding: 1.5rem;
+}
+
+.auth-page-header {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.auth-page-header .button {
+  margin-left: auto;
+}
+
+.auth-page-header h1 {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  .auth-page-header h1 {
+    font-size: clamp(24px, 7vw, 38px);
+  }
 }
 
 .auth-page section {
   margin-top: 2rem;
-}
-
-.auth-logout {
-  position: fixed;
-  top: 0.75rem;
-  right: 1rem;
-  z-index: 20;
 }

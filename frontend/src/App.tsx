@@ -1,4 +1,5 @@
 import { NavLink, Route, Routes } from "react-router-dom";
+import type { ReactNode } from "react";
 import RecipeDetailPage from "./features/recipes/RecipeDetailPage";
 import RecipeEditorPage from "./features/recipes/RecipeEditorPage";
 import RecipeImportPage from "./features/recipes/RecipeImportPage";
@@ -17,12 +18,12 @@ const sections = [
 function App() {
   return (
     <SessionGate>
-      <MainApp />
+      {(logoutButton) => <MainApp logoutButton={logoutButton} />}
     </SessionGate>
   );
 }
 
-function MainApp() {
+function MainApp({ logoutButton }: { logoutButton: ReactNode }) {
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -57,9 +58,12 @@ function MainApp() {
       <main className="main-content">
         <header className="topbar">
           <p>DEIN ALLTAGSBEGLEITER</p>
-          <span className="status">
-            <span aria-hidden="true" /> Alles an einem Ort
-          </span>
+          <div className="topbar-actions">
+            <span className="status">
+              <span aria-hidden="true" /> Alles an einem Ort
+            </span>
+            {logoutButton}
+          </div>
         </header>
         <Routes>
           <Route

@@ -20,7 +20,12 @@ it("keeps the existing app accessible when login is disabled", async () => {
   });
   render(
     <SessionGate>
-      <p>Rezepte</p>
+      {(logoutButton) => (
+        <>
+          <header>{logoutButton}</header>
+          <p>Rezepte</p>
+        </>
+      )}
     </SessionGate>,
   );
   expect(await screen.findByText("Rezepte")).toBeInTheDocument();
@@ -41,7 +46,12 @@ it("shows login until a household authenticates", async () => {
   const user = userEvent.setup();
   render(
     <SessionGate>
-      <p>Rezepte</p>
+      {(logoutButton) => (
+        <>
+          <header>{logoutButton}</header>
+          <p>Rezepte</p>
+        </>
+      )}
     </SessionGate>,
   );
   await user.type(await screen.findByLabelText("Benutzername"), "familie");
@@ -73,14 +83,15 @@ it("shows household management to administrators instead of household data", asy
     .mockResolvedValueOnce([
       { id: 1, name: "Standardhaushalt", username: null },
     ]);
-  render(
-    <SessionGate>
-      <p>Geheime Einkaufsdaten</p>
-    </SessionGate>,
-  );
+  render(<SessionGate>{() => <p>Geheime Einkaufsdaten</p>}</SessionGate>);
   expect(await screen.findByText(/Standardhaushalt/)).toBeInTheDocument();
   expect(screen.queryByText("Geheime Einkaufsdaten")).not.toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "Haushalt anlegen" }),
   ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Abmelden" }).closest("header"),
+  ).toContainElement(
+    screen.getByRole("heading", { name: "Haushalte verwalten" }),
+  );
 });

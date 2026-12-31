@@ -159,22 +159,24 @@ function AdminPage({ onLogout }: { onLogout: () => Promise<void> }) {
   }
   return (
     <main className="auth-page">
-      <h1>Haushalte verwalten</h1>
-      <button
-        className="button button-secondary"
-        type="button"
-        onClick={() =>
-          void onLogout().catch((cause: unknown) =>
-            setError(
-              cause instanceof Error
-                ? cause.message
-                : "Abmeldung fehlgeschlagen.",
-            ),
-          )
-        }
-      >
-        Abmelden
-      </button>
+      <header className="auth-page-header">
+        <h1>Haushalte verwalten</h1>
+        <button
+          className="button button-secondary"
+          type="button"
+          onClick={() =>
+            void onLogout().catch((cause: unknown) =>
+              setError(
+                cause instanceof Error
+                  ? cause.message
+                  : "Abmeldung fehlgeschlagen.",
+              ),
+            )
+          }
+        >
+          Abmelden
+        </button>
+      </header>
       {error && (
         <p className="form-message form-message-error" role="alert">
           {error}
@@ -216,7 +218,11 @@ function AdminPage({ onLogout }: { onLogout: () => Promise<void> }) {
   );
 }
 
-export default function SessionGate({ children }: { children: ReactNode }) {
+export default function SessionGate({
+  children,
+}: {
+  children: (logoutButton: ReactNode) => ReactNode;
+}) {
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
@@ -284,28 +290,23 @@ export default function SessionGate({ children }: { children: ReactNode }) {
     );
   if (session.enabled && session.role === "admin")
     return <AdminPage onLogout={onLogout} />;
-  return (
-    <>
-      {session.enabled && (
-        <div className="auth-logout">
-          <button
-            type="button"
-            className="text-button"
-            onClick={() =>
-              void onLogout().catch((cause: unknown) =>
-                setError(
-                  cause instanceof Error
-                    ? cause.message
-                    : "Abmeldung fehlgeschlagen.",
-                ),
-              )
-            }
-          >
-            Abmelden
-          </button>
-        </div>
-      )}
-      {children}
-    </>
+  return children(
+    session.enabled ? (
+      <button
+        type="button"
+        className="text-button"
+        onClick={() =>
+          void onLogout().catch((cause: unknown) =>
+            setError(
+              cause instanceof Error
+                ? cause.message
+                : "Abmeldung fehlgeschlagen.",
+            ),
+          )
+        }
+      >
+        Abmelden
+      </button>
+    ) : null,
   );
 }
