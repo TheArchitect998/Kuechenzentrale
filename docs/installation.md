@@ -172,6 +172,10 @@ Geräte dieselbe Adresse verwenden.
 
 ## Backup
 
+Rezeptbilder werden als BLOBs in der SQLite-Datenbank gespeichert und sind
+damit in jedem Datenbank-Backup enthalten. Eine separate Bildsicherung ist
+nicht erforderlich.
+
 Erstelle Backups regelmäßig sowie immer vor einem Update. Das Skript benötigt
 einen laufenden App-Container und überprüft die SQLite-Integrität. Ohne
 `--output` wird das Backup im Ordner `Rezeptplaner-Backups` im Home-Verzeichnis
