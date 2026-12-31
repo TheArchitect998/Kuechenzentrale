@@ -17,6 +17,7 @@ const item: ShoppingListItem = {
   category_override: null,
   checked: false,
   manual: true,
+  is_always_available: false,
   has_override: false,
   position: 0,
   sources: [],
@@ -30,6 +31,25 @@ describe("shopping PDF", () => {
 
     expect(text).toContain("Käse è î ½");
     expect(text).toContain("½ Packung");
+  });
+
+  it("includes a fast-low ingredient in the generated PDF", async () => {
+    const pdf = await createShoppingListPdf("2026-12-07", [
+      {
+        ...item,
+        id: "ingredient:2",
+        item_key: "ingredient:2",
+        ingredient_id: 2,
+        name: "Fast leer Salz",
+        amount_text: null,
+        manual: false,
+        is_always_available: true,
+      },
+    ]);
+    const bytes = await pdf.arrayBuffer();
+    const text = new TextDecoder("windows-1252").decode(bytes);
+
+    expect(text).toContain("Fast leer Salz");
   });
 
   it("adds pages for long lists", async () => {

@@ -157,6 +157,10 @@ def test_household_plan_shopping_and_preferences_are_isolated(clients) -> None:
             "category_override": "Vorrat",
         },
     )
+    first.put(
+        f"/api/shopping-lists/{week}/items",
+        json={"item_key": first_list[0]["item_key"], "checked": False},
+    )
     manual = first.post(f"/api/shopping-lists/{week}/manual", json={"name": "Geheim"}).json()
     manual_id = manual["id"].split(":")[1]
     assert second.delete(f"/api/shopping-lists/{week}/manual/{manual_id}").status_code == 404
@@ -165,6 +169,21 @@ def test_household_plan_shopping_and_preferences_are_isolated(clients) -> None:
     assert other_items[0]["checked"] is False
     assert other_items[0]["category"] == "Kühlung"
     assert second.get(f"/api/transfer/shopping/{week}").json()["items"][0]["checked"] is False
+
+    ingredient_id = first_list[0]["ingredient_id"]
+    assert (
+        first.put(
+            f"/api/ingredients/{ingredient_id}/always-available",
+            json={"is_low": False},
+        ).status_code
+        == 200
+    )
+    first_list = first.get(f"/api/shopping-lists/{week}").json()
+    second_list = second.get(f"/api/shopping-lists/{week}").json()
+    assert [item["name"] for item in first_list["items"]] == ["Geheim"]
+    assert [item["name"] for item in first_list["always_available"]] == ["Milch"]
+    assert [item["name"] for item in second_list["items"]] == ["Milch"]
+    assert second_list["always_available"] == []
 
 
 def test_login_rate_limit_blocks_repeated_attempts(clients) -> None:

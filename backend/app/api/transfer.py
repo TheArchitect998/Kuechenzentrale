@@ -159,7 +159,7 @@ def export_shopping(
     week_start: date, household_id: int = Depends(require_household), db: Session = Depends(get_db)
 ):
     validate_week_start(week_start)
-    _, items = build_shopping_list(
+    _, items, _ = build_shopping_list(
         db, household_id, week_start, get_week_selection(db, household_id, week_start)
     )
     archive = ShoppingArchive(

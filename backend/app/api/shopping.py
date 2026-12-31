@@ -6,8 +6,14 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_household
 from app.db.session import get_db
-from app.models import HouseholdIngredientCategory, ShoppingItemState
+from app.models import (
+    HouseholdAlwaysAvailableIngredient,
+    HouseholdIngredientCategory,
+    Ingredient,
+    ShoppingItemState,
+)
 from app.schemas.shopping import (
+    AlwaysAvailableIngredientUpdate,
     ManualShoppingItemCreate,
     ManualShoppingItemUpdate,
     ShoppingItemUpdate,
@@ -59,7 +65,7 @@ def get_item_state(
 def read_manual_item(
     db: Session, household_id: int, week_start: date, state_id: int
 ) -> ShoppingListItem:
-    _, items = build_shopping_list(db, household_id, week_start)
+    _, items, _ = build_shopping_list(db, household_id, week_start)
     item = next((candidate for candidate in items if candidate.id == f"manual:{state_id}"), None)
     if item is None:
         raise HTTPException(status_code=404, detail="Manueller Einkaufseintrag nicht gefunden.")
@@ -90,7 +96,9 @@ def read_shopping_list(
         selected_dates = (
             dates if dates is not None else get_week_selection(db, household_id, week_start)
         )
-        selected_dates, items = build_shopping_list(db, household_id, week_start, selected_dates)
+        selected_dates, items, always_available = build_shopping_list(
+            db, household_id, week_start, selected_dates
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return ShoppingListOutput(
@@ -98,6 +106,7 @@ def read_shopping_list(
         selected_dates=selected_dates,
         categories=list(SHOPPING_CATEGORIES),
         items=items,
+        always_available=always_available,
     )
 
 
@@ -134,7 +143,7 @@ def update_shopping_item(
         raise HTTPException(status_code=422, detail="Mindestens ein Feld muss geändert werden.")
     validate_category(data.category_override)
 
-    _, items = build_shopping_list(db, household_id, week_start)
+    _, items, _ = build_shopping_list(db, household_id, week_start)
     item = next((candidate for candidate in items if candidate.item_key == data.item_key), None)
     if item is None or item.ingredient_id is None:
         raise HTTPException(status_code=404, detail="Einkaufseintrag nicht gefunden.")
@@ -143,6 +152,11 @@ def update_shopping_item(
     fields = data.model_fields_set
     if "checked" in fields and data.checked is not None:
         state.checked = data.checked
+        always_available = db.get(
+            HouseholdAlwaysAvailableIngredient, (household_id, item.ingredient_id)
+        )
+        if always_available is not None:
+            always_available.is_low = not data.checked
     if "amount_override" in fields:
         state.amount_override = data.amount_override
         if data.amount_override is not None:
@@ -170,7 +184,7 @@ def update_shopping_item(
             category.category = data.category_override
 
     db.commit()
-    _, updated_items = build_shopping_list(db, household_id, week_start)
+    _, updated_items, _ = build_shopping_list(db, household_id, week_start)
     updated_item = next(
         (candidate for candidate in updated_items if candidate.item_key == data.item_key),
         None,
@@ -178,6 +192,50 @@ def update_shopping_item(
     if updated_item is None:
         raise HTTPException(status_code=404, detail="Einkaufseintrag nicht gefunden.")
     return updated_item
+
+
+@router.put(
+    "/ingredients/{ingredient_id}/always-available",
+    response_model=AlwaysAvailableIngredientUpdate,
+)
+def set_always_available_ingredient(
+    ingredient_id: int,
+    data: AlwaysAvailableIngredientUpdate,
+    household_id: int = Depends(require_household),
+    db: Session = Depends(get_db),
+) -> AlwaysAvailableIngredientUpdate:
+    ingredient = db.get(Ingredient, ingredient_id)
+    if ingredient is None:
+        raise HTTPException(status_code=404, detail="Zutat nicht gefunden.")
+    state = db.get(HouseholdAlwaysAvailableIngredient, (household_id, ingredient_id))
+    if state is None:
+        state = HouseholdAlwaysAvailableIngredient(
+            household_id=household_id,
+            ingredient_id=ingredient_id,
+            is_low=data.is_low,
+        )
+        db.add(state)
+    else:
+        state.is_low = data.is_low
+    db.commit()
+    return data
+
+
+@router.delete(
+    "/ingredients/{ingredient_id}/always-available",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def remove_always_available_ingredient(
+    ingredient_id: int,
+    household_id: int = Depends(require_household),
+    db: Session = Depends(get_db),
+) -> Response:
+    state = db.get(HouseholdAlwaysAvailableIngredient, (household_id, ingredient_id))
+    if state is None:
+        raise HTTPException(status_code=404, detail="Immer-da-Zutat nicht gefunden.")
+    db.delete(state)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post(

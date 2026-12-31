@@ -24,9 +24,16 @@ class ShoppingListItem(BaseModel):
     category_override: str | None
     checked: bool
     manual: bool
+    is_always_available: bool = False
     has_override: bool
     position: int
     sources: list[ShoppingItemSource]
+
+
+class AlwaysAvailableIngredient(BaseModel):
+    ingredient_id: int
+    name: str
+    category: str
 
 
 class ShoppingListOutput(BaseModel):
@@ -34,6 +41,11 @@ class ShoppingListOutput(BaseModel):
     selected_dates: list[date]
     categories: list[str]
     items: list[ShoppingListItem]
+    always_available: list[AlwaysAvailableIngredient]
+
+
+class AlwaysAvailableIngredientUpdate(BaseModel):
+    is_low: bool = False
 
 
 class ShoppingSelectionUpdate(BaseModel):

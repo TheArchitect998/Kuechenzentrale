@@ -259,6 +259,138 @@ def test_shopping_list_filters_days_and_persists_item_and_manual_state(
     assert persisted_manual["name"] == "Haushaltspapier"
 
 
+def test_always_available_ingredient_low_check_and_week_change(client: TestClient) -> None:
+    recipe_id = create_recipe(
+        client,
+        "Würzige Suppe",
+        [
+            {"name": "Salz", "amount": "1", "unit": "TL"},
+            {"name": "Salz", "amount": "2", "unit": "g"},
+        ],
+    )
+    plan_recipe(client, recipe_id, "2026-12-07")
+    week = "2026-12-07"
+    initial = client.get(f"/api/shopping-lists/{week}").json()
+    ingredient_id = initial["items"][0]["ingredient_id"]
+
+    marked = client.put(
+        f"/api/ingredients/{ingredient_id}/always-available",
+        json={"is_low": False},
+    )
+    assert marked.status_code == 200
+    hidden = client.get(f"/api/shopping-lists/{week}").json()
+    assert hidden["items"] == []
+    assert [item["name"] for item in hidden["always_available"]] == ["Salz"]
+
+    assert (
+        client.put(
+            f"/api/ingredients/{ingredient_id}/always-available",
+            json={"is_low": True},
+        ).status_code
+        == 200
+    )
+    low = client.get(f"/api/shopping-lists/{week}").json()
+    assert len(low["items"]) == 1
+    assert low["items"][0]["name"] == "Salz"
+    assert low["items"][0]["amount"] is None
+    assert low["items"][0]["amount_text"] is None
+    assert low["always_available"] == []
+
+    item = low["items"][0]
+    checked = client.put(
+        f"/api/shopping-lists/{week}/items",
+        json={"item_key": item["item_key"], "checked": True},
+    )
+    assert checked.status_code == 200
+    assert checked.json()["checked"] is True
+    current = client.get(f"/api/shopping-lists/{week}").json()
+    assert len(current["items"]) == 1
+    assert current["items"][0]["checked"] is True
+    assert current["always_available"] == []
+
+    unchecked = client.put(
+        f"/api/shopping-lists/{week}/items",
+        json={"item_key": item["item_key"], "checked": False},
+    )
+    assert unchecked.status_code == 200
+    assert unchecked.json()["checked"] is False
+    assert client.get(f"/api/shopping-lists/{week}").json()["items"][0]["checked"] is False
+
+    client.put(
+        f"/api/shopping-lists/{week}/items",
+        json={"item_key": item["item_key"], "checked": True},
+    )
+    next_week = client.get("/api/shopping-lists/2026-12-14").json()
+    assert next_week["items"] == []
+    assert [entry["name"] for entry in next_week["always_available"]] == ["Salz"]
+    removed = client.delete(f"/api/ingredients/{ingredient_id}/always-available")
+    assert removed.status_code == 204
+    unmarked = client.get("/api/shopping-lists/2026-12-14").json()
+    assert unmarked["items"] == []
+    assert unmarked["always_available"] == []
+
+
+def test_low_always_available_item_without_recipe_has_no_quantity(client: TestClient) -> None:
+    recipe_id = create_recipe(
+        client,
+        "Nicht eingeplant",
+        [{"name": "Pfeffer", "amount": "1", "unit": "TL"}],
+    )
+    entry = client.post(
+        "/api/meal-plan",
+        json={
+            "recipe_id": recipe_id,
+            "planned_date": "2026-12-07",
+            "meal_type": "dinner",
+            "planned_servings": 2,
+        },
+    ).json()
+    ingredient_id = client.get("/api/shopping-lists/2026-12-07").json()["items"][0]["ingredient_id"]
+    assert (
+        client.put(
+            f"/api/ingredients/{ingredient_id}/always-available",
+            json={"is_low": True},
+        ).status_code
+        == 200
+    )
+    assert client.delete(f"/api/meal-plan/{entry['id']}").status_code == 204
+
+    items = client.get("/api/shopping-lists/2026-12-07").json()["items"]
+
+    assert len(items) == 1
+    assert items[0]["name"] == "Pfeffer"
+    assert items[0]["amount"] is None
+    assert items[0]["amount_text"] is None
+    assert items[0]["unit"] is None
+    assert items[0]["sources"] == []
+
+
+def test_shopping_json_export_respects_always_available_status(client: TestClient) -> None:
+    recipe_id = create_recipe(
+        client,
+        "Brot",
+        [{"name": "Salz", "amount": "1", "unit": "TL"}],
+    )
+    plan_recipe(client, recipe_id, "2026-12-07")
+    week = "2026-12-07"
+    item = client.get(f"/api/shopping-lists/{week}").json()["items"][0]
+    ingredient_id = item["ingredient_id"]
+    client.put(
+        f"/api/ingredients/{ingredient_id}/always-available",
+        json={"is_low": False},
+    )
+
+    hidden_export = client.get(f"/api/transfer/shopping/{week}").json()
+    assert hidden_export["items"] == []
+
+    client.put(
+        f"/api/ingredients/{ingredient_id}/always-available",
+        json={"is_low": True},
+    )
+    low_export = client.get(f"/api/transfer/shopping/{week}").json()
+    assert [entry["name"] for entry in low_export["items"]] == ["Salz"]
+
+
 def test_shopping_list_rejects_non_monday_and_dates_outside_week(client: TestClient) -> None:
     assert client.get("/api/shopping-lists/2026-12-08").status_code == 422
     outside_week = client.get(

@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import (
+    HouseholdAlwaysAvailableIngredient,
     HouseholdIngredientCategory,
     Ingredient,
     MealPlanEntry,
@@ -16,7 +17,11 @@ from app.models import (
     ShoppingItemState,
     ShoppingWeekSelection,
 )
-from app.schemas.shopping import ShoppingItemSource, ShoppingListItem
+from app.schemas.shopping import (
+    AlwaysAvailableIngredient,
+    ShoppingItemSource,
+    ShoppingListItem,
+)
 from app.services.meal_planning import scale_amount, week_bounds
 from app.services.recipes import normalize_name
 
@@ -430,7 +435,7 @@ def build_shopping_list(
     household_id: int,
     week_start: date,
     selected_dates: list[date] | None = None,
-) -> tuple[list[date], list[ShoppingListItem]]:
+) -> tuple[list[date], list[ShoppingListItem], list[AlwaysAvailableIngredient]]:
     dates = _week_dates(week_start, selected_dates)
     entries = db.scalars(
         select(MealPlanEntry)
@@ -451,6 +456,12 @@ def build_shopping_list(
             )
         )
     }
+    always_available_states = db.scalars(
+        select(HouseholdAlwaysAvailableIngredient).where(
+            HouseholdAlwaysAvailableIngredient.household_id == household_id
+        )
+    ).all()
+    always_available_by_id = {state.ingredient_id: state for state in always_available_states}
 
     for entry in entries:
         recipe = entry.recipe
@@ -513,9 +524,18 @@ def build_shopping_list(
     ).all()
     state_by_key = {state.item_key: state for state in states}
     items: list[ShoppingListItem] = []
+    low_aggregates: dict[int, list[_Aggregate]] = {}
 
     for aggregate in aggregates.values():
         state = state_by_key.get(aggregate.item_key)
+        always_state = always_available_by_id.get(aggregate.ingredient.id)
+        if always_state is not None and not always_state.is_low:
+            if state is None or not state.checked:
+                continue
+        elif always_state is not None:
+            low_aggregates.setdefault(aggregate.ingredient.id, []).append(aggregate)
+            continue
+
         amount = (
             state.amount_override
             if state is not None and state.amount_override is not None
@@ -545,6 +565,7 @@ def build_shopping_list(
                 category_override=categories.get(aggregate.ingredient.id),
                 checked=state.checked if state is not None else False,
                 manual=False,
+                is_always_available=always_state is not None,
                 has_override=bool(
                     state
                     and (
@@ -555,6 +576,118 @@ def build_shopping_list(
                 ),
                 position=state.position if state is not None else 0,
                 sources=aggregate.sources,
+            )
+        )
+
+    for ingredient_id, ingredient_aggregates in low_aggregates.items():
+        aggregate = ingredient_aggregates[0]
+        state = state_by_key.get(aggregate.item_key)
+        compatible_quantities = len(ingredient_aggregates) > 1 and all(
+            candidate.unit == aggregate.unit
+            and candidate.amount is not None
+            and candidate.amount_text is None
+            for candidate in ingredient_aggregates
+        )
+        amount = (
+            sum(
+                (candidate.amount or Decimal("0") for candidate in ingredient_aggregates),
+                Decimal("0"),
+            )
+            if compatible_quantities
+            else aggregate.amount
+            if len(ingredient_aggregates) == 1
+            else None
+        )
+        amount_text = aggregate.amount_text if len(ingredient_aggregates) == 1 else None
+        unit = aggregate.unit if len(ingredient_aggregates) == 1 or compatible_quantities else None
+        sources: list[ShoppingItemSource] = []
+        for candidate in ingredient_aggregates:
+            for source in candidate.sources:
+                if source not in sources:
+                    sources.append(source)
+        items.append(
+            ShoppingListItem(
+                id=aggregate.item_key,
+                item_key=aggregate.item_key,
+                ingredient_id=ingredient_id,
+                name=aggregate.ingredient.name,
+                amount=state.amount_override
+                if state is not None and state.amount_override is not None
+                else amount,
+                amount_text=(
+                    state.amount_text_override
+                    if state is not None and state.amount_text_override is not None
+                    else amount_text
+                ),
+                unit=(
+                    state.unit_override
+                    if state is not None and state.unit_override is not None
+                    else unit
+                ),
+                category=aggregate.category,
+                category_override=categories.get(ingredient_id),
+                checked=state.checked if state is not None else False,
+                manual=False,
+                is_always_available=True,
+                has_override=bool(
+                    state
+                    and (
+                        state.amount_override is not None
+                        or state.amount_text_override is not None
+                        or state.unit_override is not None
+                    )
+                ),
+                position=state.position if state is not None else 0,
+                sources=sources,
+            )
+        )
+
+    aggregate_ingredient_ids = {aggregate.ingredient.id for aggregate in aggregates.values()}
+    pantry_ingredients = (
+        {
+            ingredient.id: ingredient
+            for ingredient in db.scalars(
+                select(Ingredient).where(Ingredient.id.in_(always_available_by_id))
+            )
+        }
+        if always_available_by_id
+        else {}
+    )
+    checked_ingredient_ids = {
+        state.ingredient_id for state in states if state.ingredient_id is not None and state.checked
+    }
+    for ingredient_id, always_state in always_available_by_id.items():
+        item_key = f"always:{ingredient_id}"
+        state = state_by_key.get(item_key)
+        if ingredient_id in aggregate_ingredient_ids or (
+            not always_state.is_low and (state is None or not state.checked)
+        ):
+            continue
+        ingredient = pantry_ingredients[ingredient_id]
+        items.append(
+            ShoppingListItem(
+                id=item_key,
+                item_key=item_key,
+                ingredient_id=ingredient_id,
+                name=ingredient.name,
+                amount=state.amount_override if state is not None else None,
+                amount_text=state.amount_text_override if state is not None else None,
+                unit=state.unit_override if state is not None else None,
+                category=categories.get(ingredient_id) or suggest_category(ingredient.name),
+                category_override=categories.get(ingredient_id),
+                checked=state.checked if state is not None else False,
+                manual=False,
+                is_always_available=True,
+                has_override=bool(
+                    state
+                    and (
+                        state.amount_override is not None
+                        or state.amount_text_override is not None
+                        or state.unit_override is not None
+                    )
+                ),
+                position=state.position if state is not None else 0,
+                sources=[],
             )
         )
 
@@ -582,7 +715,35 @@ def build_shopping_list(
         )
 
     items.sort(key=lambda item: (item.category.casefold(), item.name.casefold(), item.position))
-    return dates, items
+    always_available = [
+        AlwaysAvailableIngredient(
+            ingredient_id=ingredient.id,
+            name=ingredient.name,
+            category=categories.get(ingredient.id) or suggest_category(ingredient.name),
+        )
+        for ingredient in pantry_ingredients.values()
+        if not always_available_by_id[ingredient.id].is_low
+        and ingredient.id not in checked_ingredient_ids
+    ]
+    included_always_ids = {item.ingredient_id for item in always_available}
+    for aggregate in aggregates.values():
+        always_state = always_available_by_id.get(aggregate.ingredient.id)
+        if (
+            always_state is not None
+            and not always_state.is_low
+            and aggregate.ingredient.id not in checked_ingredient_ids
+            and aggregate.ingredient.id not in included_always_ids
+        ):
+            always_available.append(
+                AlwaysAvailableIngredient(
+                    ingredient_id=aggregate.ingredient.id,
+                    name=aggregate.ingredient.name,
+                    category=aggregate.category,
+                )
+            )
+            included_always_ids.add(aggregate.ingredient.id)
+    always_available.sort(key=lambda item: (item.category.casefold(), item.name.casefold()))
+    return dates, items, always_available
 
 
 def create_manual_state(

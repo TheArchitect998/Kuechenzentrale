@@ -8,8 +8,9 @@ Reihenfolge und Umfang der offenen Einträge bleiben offen.
 
 - [ ] **Automatisches Backup:** nächtlich sichern, die letzten Stände behalten
       und eine Kopie auf ein anderes Gerät legen. Restore gelegentlich testen.
-- [ ] **„Immer da“-Zutaten:** Salz, Pfeffer und Ähnliches markieren, damit sie
-      die Einkaufsliste nicht füllen. Einfache Vorstufe zur Vorratsliste.
+- [x] **„Immer da“-Zutaten:** je Haushalt markieren und eingeklappt anzeigen.
+      „Fast leer“ erscheint in Einkaufsliste, Druck, PDF und JSON-Export;
+      Abhaken markiert die Zutat wieder als aufgefüllt.
 
 ## Einkaufen
 

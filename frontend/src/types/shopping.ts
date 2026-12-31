@@ -5,6 +5,12 @@ export interface ShoppingItemSource {
   note: string | null;
 }
 
+export interface AlwaysAvailableIngredient {
+  ingredient_id: number;
+  name: string;
+  category: string;
+}
+
 export interface ShoppingListItem {
   id: string;
   item_key: string;
@@ -17,6 +23,7 @@ export interface ShoppingListItem {
   category_override: string | null;
   checked: boolean;
   manual: boolean;
+  is_always_available: boolean;
   has_override: boolean;
   position: number;
   sources: ShoppingItemSource[];
@@ -27,6 +34,7 @@ export interface ShoppingList {
   selected_dates: string[];
   categories: string[];
   items: ShoppingListItem[];
+  always_available: AlwaysAvailableIngredient[];
 }
 
 export interface ShoppingItemUpdate {

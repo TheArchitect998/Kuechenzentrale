@@ -1827,6 +1827,71 @@ h1 {
   font-size: 13px;
 }
 
+.shopping-always-action {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #d6e0d0;
+  border-radius: 9px;
+  background: #f5f8f2;
+  color: #456541;
+  cursor: pointer;
+  font:
+    600 12px "Segoe UI",
+    sans-serif;
+}
+
+.shopping-always-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.shopping-always-section {
+  margin-top: 20px;
+  border-top: 1px solid #e9ece5;
+}
+
+.shopping-always-section summary {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  color: #456541;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.shopping-always-section ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shopping-always-section li {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #eef0eb;
+}
+
+.shopping-always-section li > span,
+.shopping-always-section li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.shopping-always-section small {
+  color: #7a8176;
+}
+
+.shopping-always-remove {
+  background: #fff;
+  color: #6d746a;
+}
+
 .shopping-item-checked .shopping-item-heading strong {
   color: #858c81;
   text-decoration: line-through;
@@ -1972,6 +2037,12 @@ h1 {
   .shopping-print-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shopping-always-section li {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 8px 0;
   }
 
   .shopping-print-actions .button {

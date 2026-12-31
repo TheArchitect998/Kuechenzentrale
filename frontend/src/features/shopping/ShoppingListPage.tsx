@@ -4,6 +4,8 @@ import {
   createManualShoppingItem,
   deleteManualShoppingItem,
   getShoppingList,
+  removeAlwaysAvailableIngredient,
+  setAlwaysAvailableIngredient,
   updateManualShoppingItem,
   updateShoppingItem,
   updateShoppingSelection,
@@ -172,6 +174,42 @@ function ShoppingListPage() {
         messageFromError(
           cause,
           "Der Einkaufseintrag konnte nicht gespeichert werden.",
+        ),
+      );
+    } finally {
+      setSavingItem(null);
+    }
+  }
+
+  async function saveAlwaysAvailable(ingredientId: number, isLow: boolean) {
+    setSavingItem(`always:${ingredientId}`);
+    setError(null);
+    try {
+      await setAlwaysAvailableIngredient(ingredientId, isLow);
+      setRefreshVersion((version) => version + 1);
+    } catch (cause) {
+      setError(
+        messageFromError(
+          cause,
+          "Der Immer-da-Status konnte nicht gespeichert werden.",
+        ),
+      );
+    } finally {
+      setSavingItem(null);
+    }
+  }
+
+  async function unmarkAlwaysAvailable(ingredientId: number) {
+    setSavingItem(`always:${ingredientId}`);
+    setError(null);
+    try {
+      await removeAlwaysAvailableIngredient(ingredientId);
+      setRefreshVersion((version) => version + 1);
+    } catch (cause) {
+      setError(
+        messageFromError(
+          cause,
+          "Die Immer-da-Zutat konnte nicht entfernt werden.",
         ),
       );
     } finally {
@@ -550,6 +588,33 @@ function ShoppingListPage() {
                               {item.manual && (
                                 <span className="manual-badge">Manuell</span>
                               )}
+                              {item.ingredient_id !== null &&
+                                !item.manual &&
+                                !item.checked && (
+                                  <button
+                                    className="shopping-always-action"
+                                    type="button"
+                                    disabled={savingItem !== null}
+                                    onClick={() => {
+                                      if (item.ingredient_id !== null) {
+                                        if (item.is_always_available) {
+                                          void unmarkAlwaysAvailable(
+                                            item.ingredient_id,
+                                          );
+                                        } else {
+                                          void saveAlwaysAvailable(
+                                            item.ingredient_id,
+                                            false,
+                                          );
+                                        }
+                                      }
+                                    }}
+                                  >
+                                    {item.is_always_available
+                                      ? "Entmarkieren"
+                                      : "Immer da"}
+                                  </button>
+                                )}
                             </div>
                             <div className="shopping-item-editors">
                               <label>
@@ -672,6 +737,48 @@ function ShoppingListPage() {
                   </section>
                 ))}
               </div>
+            )}
+            {shoppingList.always_available.length > 0 && (
+              <details className="shopping-always-section">
+                <summary>
+                  Immer da ({shoppingList.always_available.length})
+                </summary>
+                <ul>
+                  {shoppingList.always_available.map((ingredient) => (
+                    <li key={ingredient.ingredient_id}>
+                      <span>
+                        <strong>{ingredient.name}</strong>
+                        <small>{ingredient.category}</small>
+                      </span>
+                      <div>
+                        <button
+                          className="shopping-always-action"
+                          type="button"
+                          disabled={savingItem !== null}
+                          onClick={() =>
+                            void saveAlwaysAvailable(
+                              ingredient.ingredient_id,
+                              true,
+                            )
+                          }
+                        >
+                          Fast leer
+                        </button>
+                        <button
+                          className="shopping-always-action shopping-always-remove"
+                          type="button"
+                          disabled={savingItem !== null}
+                          onClick={() =>
+                            void unmarkAlwaysAvailable(ingredient.ingredient_id)
+                          }
+                        >
+                          Entmarkieren
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             )}
           </section>
 

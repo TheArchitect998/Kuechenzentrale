@@ -6,6 +6,8 @@ import {
   createManualShoppingItem,
   deleteManualShoppingItem,
   getShoppingList,
+  removeAlwaysAvailableIngredient,
+  setAlwaysAvailableIngredient,
   updateManualShoppingItem,
   updateShoppingItem,
   updateShoppingSelection,
@@ -23,6 +25,8 @@ vi.mock("../../api/shopping", () => ({
   createManualShoppingItem: vi.fn(),
   deleteManualShoppingItem: vi.fn(),
   getShoppingList: vi.fn(),
+  removeAlwaysAvailableIngredient: vi.fn(),
+  setAlwaysAvailableIngredient: vi.fn(),
   updateManualShoppingItem: vi.fn(),
   updateShoppingItem: vi.fn(),
   updateShoppingSelection: vi.fn(),
@@ -44,6 +48,7 @@ const item: ShoppingListItem = {
   category_override: null,
   checked: false,
   manual: false,
+  is_always_available: false,
   has_override: false,
   position: 0,
   sources: [
@@ -62,6 +67,7 @@ function shoppingList(weekStart: string, dates: string[]): ShoppingList {
     selected_dates: dates,
     categories: ["Obst & Gemüse", "Kühlung", "Gewürze", "Vorrat", "Sonstiges"],
     items: [item],
+    always_available: [],
   };
 }
 
@@ -91,6 +97,10 @@ describe("ShoppingListPage", () => {
     vi.mocked(updateManualShoppingItem).mockResolvedValue(item);
     vi.mocked(createManualShoppingItem).mockResolvedValue(item);
     vi.mocked(deleteManualShoppingItem).mockResolvedValue();
+    vi.mocked(setAlwaysAvailableIngredient).mockResolvedValue({
+      is_low: false,
+    });
+    vi.mocked(removeAlwaysAvailableIngredient).mockResolvedValue();
   });
 
   it("adds a JSON shopping list to the selected week", async () => {
@@ -126,6 +136,58 @@ describe("ShoppingListPage", () => {
     });
   });
 
+  it("marks an ingredient as always available", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Immer da" }));
+
+    await waitFor(() => {
+      expect(setAlwaysAvailableIngredient).toHaveBeenCalledWith(1, false);
+    });
+  });
+
+  it("allows unmarking a low ingredient from the shopping list", async () => {
+    vi.mocked(getShoppingList).mockImplementation(async (weekStart) => ({
+      ...shoppingList(weekStart, weekDates(weekStart).map(formatDateInput)),
+      items: [{ ...item, is_always_available: true }],
+    }));
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Entmarkieren" }),
+    );
+
+    await waitFor(() => {
+      expect(removeAlwaysAvailableIngredient).toHaveBeenCalledWith(1);
+    });
+  });
+
+  it("shows a collapsed always-available section with low and remove actions", async () => {
+    vi.mocked(getShoppingList).mockImplementation(async (weekStart) => ({
+      ...shoppingList(weekStart, weekDates(weekStart).map(formatDateInput)),
+      always_available: [
+        { ingredient_id: 2, name: "Salz", category: "Gewürze" },
+      ],
+    }));
+    const user = userEvent.setup();
+    renderPage();
+
+    const summary = await screen.findByText("Immer da (1)");
+    const details = summary.closest("details");
+    expect(details).not.toHaveAttribute("open");
+    await user.click(summary);
+    await user.click(screen.getByRole("button", { name: "Fast leer" }));
+    await waitFor(() => {
+      expect(setAlwaysAvailableIngredient).toHaveBeenCalledWith(2, true);
+    });
+    await user.click(screen.getByRole("button", { name: "Entmarkieren" }));
+    await waitFor(() => {
+      expect(removeAlwaysAvailableIngredient).toHaveBeenCalledWith(2);
+    });
+  });
+
   it("prints only open items from the selected shopping list", async () => {
     vi.mocked(getShoppingList).mockImplementation(async (weekStart) => ({
       ...shoppingList(weekStart, weekDates(weekStart).map(formatDateInput)),
@@ -146,6 +208,17 @@ describe("ShoppingListPage", () => {
           manual: true,
           amount_text: "½ Packung",
         },
+        {
+          ...item,
+          id: "ingredient:4",
+          item_key: "ingredient:4",
+          ingredient_id: 4,
+          name: "Fast leer Pfeffer",
+          is_always_available: true,
+        },
+      ],
+      always_available: [
+        { ingredient_id: 5, name: "Verstecktes Salz", category: "Gewürze" },
       ],
     }));
     const print = vi.spyOn(window, "print").mockImplementation(() => {});
@@ -156,10 +229,12 @@ describe("ShoppingListPage", () => {
 
     expect(print).toHaveBeenCalledOnce();
     const printSheet = document.querySelector(".shopping-print-sheet");
-    expect(printSheet).toHaveTextContent("2 offene Positionen");
+    expect(printSheet).toHaveTextContent("3 offene Positionen");
     expect(printSheet).toHaveTextContent("Mehl");
     expect(printSheet).toHaveTextContent("Manuell");
+    expect(printSheet).toHaveTextContent("Fast leer Pfeffer");
     expect(printSheet).not.toHaveTextContent("Abgehakt");
+    expect(printSheet).not.toHaveTextContent("Verstecktes Salz");
     print.mockRestore();
   });
 

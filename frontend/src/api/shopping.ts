@@ -34,6 +34,31 @@ export function updateShoppingItem(
   });
 }
 
+export function setAlwaysAvailableIngredient(
+  ingredientId: number,
+  isLow: boolean,
+): Promise<{ is_low: boolean }> {
+  return request(`/ingredients/${ingredientId}/always-available`, {
+    method: "PUT",
+    body: JSON.stringify({ is_low: isLow }),
+  });
+}
+
+export async function removeAlwaysAvailableIngredient(
+  ingredientId: number,
+): Promise<void> {
+  const response = await fetch(
+    `/api/ingredients/${ingredientId}/always-available`,
+    { method: "DELETE", headers: { "X-Rezeptplaner": "1" } },
+  );
+  if (!response.ok) {
+    throw await apiErrorFromResponse(
+      response,
+      "Die Immer-da-Zutat konnte nicht entfernt werden.",
+    );
+  }
+}
+
 export function createManualShoppingItem(
   weekStart: string,
   input: ManualShoppingItemCreate,

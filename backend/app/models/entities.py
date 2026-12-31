@@ -210,6 +210,18 @@ class HouseholdIngredientCategory(Base):
     category: Mapped[str] = mapped_column(String(100), nullable=False)
 
 
+class HouseholdAlwaysAvailableIngredient(Base):
+    __tablename__ = "household_always_available_ingredients"
+
+    household_id: Mapped[int] = mapped_column(
+        ForeignKey("households.id", ondelete="CASCADE"), primary_key=True
+    )
+    ingredient_id: Mapped[int] = mapped_column(
+        ForeignKey("ingredients.id", ondelete="CASCADE"), primary_key=True
+    )
+    is_low: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
 class RecipeIngredient(Base):
     __tablename__ = "recipe_ingredients"
 
