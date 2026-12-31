@@ -150,7 +150,7 @@ offene Ergänzungen stehen in Abschnitt 11.
 - Druckansicht für Rezepte und Einkaufsliste ist umgesetzt
 - Import und Export von Rezepten und Einkaufslisten als JSON ist umgesetzt
 - PWA-Unterstützung für Installation auf dem Startbildschirm
-- Vorratsliste zur Berücksichtigung vorhandener Zutaten
+- Immer-da-Vorrat ist umgesetzt; ein allgemeines Bestandsregister bleibt offen
 - Einheitenlexikon und steuerbare Zuordnung von Zutatensynonymen
 
 ### Priorität 3
@@ -481,7 +481,8 @@ offenen Punkte sind noch nicht festgelegt.
 - [x] Einkaufsliste für ausgewählte Tage drucken oder als PDF teilen
 - [ ] Automatisches nächtliches Backup mit Aufbewahrung mehrerer Stände, einer Kopie
   auf einem anderen Gerät und regelmäßig getesteter Wiederherstellung
-- [ ] "Immer da"-Zutaten markieren, damit sie nicht in der Einkaufsliste erscheinen
+- [x] "Immer da"-Zutaten je Haushalt markieren; bei "fast leer" erscheinen sie
+  wieder in der Einkaufsliste
 - [x] Rezeptbilder, Favoriten und Anzeige zuletzt gekochter Rezepte
 - [ ] Wochenvorlagen speichern und wiederverwenden
 - [ ] Rezepte per URL importieren: strukturierte `schema.org/Recipe`-Daten auslesen,

@@ -62,7 +62,9 @@ unabhängig nachprüfbare Testnachweise liegen im Repository nicht vor.
 - [x] Optionale Anmeldung und getrennte Haushaltsdaten für VPN-Nutzung.
 - [x] Offene Einkaufspositionen der gewählten Tage drucken oder als PDF teilen;
   ohne unterstützte Teilen-Funktion wird die Datei heruntergeladen.
-- [ ] Automatische Backups und „Immer da“-Zutaten umsetzen.
+- [x] „Immer da“-Zutaten je Haushalt verwalten; bei „fast leer“ erscheinen sie
+  in der Einkaufsliste.
+- [ ] Automatische Backups umsetzen.
 - [ ] Wochenvorlagen speichern und später wiederverwenden; die Umsetzung ist
   ausdrücklich auf einen späteren Zeitpunkt verschoben.
 - [ ] Weitere optionale Funktionen gemäß [Ideen.md](Ideen.md) prüfen; dazu
