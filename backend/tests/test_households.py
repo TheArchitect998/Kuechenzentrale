@@ -198,6 +198,31 @@ def test_household_plan_shopping_and_preferences_are_isolated(clients) -> None:
     assert second.get("/api/ingredients/always-available").json() == []
 
 
+def test_session_names_only_the_own_household(clients) -> None:
+    admin, first, second = clients
+    anonymous = first.get("/api/auth/session").json()
+    assert anonymous["household_name"] is None
+    assert anonymous["expires_in"] is None
+    assert admin.get("/api/auth/households").status_code == 401
+
+    login(admin, "admin", "admin-password-123")
+    login(first, "eins", "eins-password-123")
+    login(second, "zwei", "zwei-password-123")
+
+    assert admin.get("/api/auth/session").json()["household_name"] is None
+    assert first.get("/api/auth/session").json()["household_name"] == "Eins"
+    assert second.get("/api/auth/session").json()["household_name"] == "Zwei"
+    assert 0 < first.get("/api/auth/session").json()["expires_in"] <= 12 * 3600
+
+
+def test_session_hides_household_name_when_login_is_disabled(clients, monkeypatch) -> None:
+    _, first, _ = clients
+    login(first, "eins", "eins-password-123")
+    monkeypatch.setenv("AUTH_ENABLED", "false")
+
+    assert first.get("/api/auth/session").json()["household_name"] is None
+
+
 def test_login_rate_limit_blocks_repeated_attempts(clients) -> None:
     _, first, _ = clients
     first.headers["X-Rezeptplaner"] = "1"

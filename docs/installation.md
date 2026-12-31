@@ -160,6 +160,11 @@ Favoriten, Kochzeiten, Bewertungen und manuelle Einkaufskategorien sind je
 Haushalt getrennt. Beim Zurücksetzen eines Haushaltszugangs werden dessen
 bestehende Sitzungen beendet.
 
+Nach dem Anmelden öffnet sich immer die Startseite, auch wenn zuvor eine andere
+Adresse aufgerufen wurde. Beim Abmelden und beim Ablauf der Sitzung (nach
+12 Stunden) verschwinden die Haushaltsdaten von der Seite, auch in anderen
+offenen Tabs desselben Browsers.
+
 Die Anmeldung verwendet zeitlich begrenzte Cookies. `AUTH_SECURE_COOKIE=true`
 ist nur bei durchgehendem HTTPS-Zugriff zu setzen; bei reinem HTTP im VPN
 würde die Anmeldung sonst nicht funktionieren. Zum Deaktivieren

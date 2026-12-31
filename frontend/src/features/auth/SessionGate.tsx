@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { apiErrorFromResponse, request } from "../../api/recipes";
-
-interface Session {
-  enabled: boolean;
-  authenticated: boolean;
-  role: "admin" | "household" | null;
-}
+import { useSession } from "./useSession";
 
 interface Household {
   id: number;
@@ -56,11 +51,16 @@ function CredentialsForm({
     }
   }
   return (
-    <form className="form-section" onSubmit={(event) => void onSubmit(event)}>
+    <form
+      className="form-section"
+      method="post"
+      onSubmit={(event) => void onSubmit(event)}
+    >
       {nameRequired && (
         <label className="form-field">
           Haushaltsname
           <input
+            name="name"
             required
             maxLength={100}
             value={name}
@@ -71,6 +71,7 @@ function CredentialsForm({
       <label className="form-field">
         Benutzername
         <input
+          name="username"
           required
           maxLength={100}
           autoComplete="username"
@@ -81,6 +82,7 @@ function CredentialsForm({
       <label className="form-field">
         Passwort
         <input
+          name="password"
           required
           type="password"
           maxLength={256}
@@ -221,51 +223,30 @@ function AdminPage({ onLogout }: { onLogout: () => Promise<void> }) {
 export default function SessionGate({
   children,
 }: {
-  children: (logoutButton: ReactNode) => ReactNode;
+  children: (
+    accountControls: ReactNode,
+    householdName: string | null,
+  ) => ReactNode;
 }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const load = useCallback(async () => {
-    try {
-      setSession(await request<Session>("/auth/session"));
-      setError(null);
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Anmeldestatus konnte nicht geladen werden.",
-      );
-    }
-  }, []);
-  useEffect(() => {
-    const controller = new AbortController();
-    request<Session>("/auth/session", { signal: controller.signal })
-      .then(setSession)
-      .catch((cause: unknown) => {
-        if (!controller.signal.aborted) {
-          setError(
-            cause instanceof Error
-              ? cause.message
-              : "Anmeldestatus konnte nicht geladen werden.",
-          );
-        }
-      });
-    window.addEventListener("auth-required", load);
-    return () => {
-      controller.abort();
-      window.removeEventListener("auth-required", load);
-    };
-  }, [load]);
+  const { session, error, load, signIn, signedOutLocally } = useSession();
+  const [logoutError, setLogoutError] = useState<string | null>(null);
 
   async function onLogout() {
+    setLogoutError(null);
     await logout();
-    await load();
+    signedOutLocally();
   }
-  if (error)
+  if (error || logoutError)
     return (
       <main className="auth-page">
-        <p role="alert">{error}</p>
-        <button type="button" onClick={() => void load()}>
+        <p role="alert">{error ?? logoutError}</p>
+        <button
+          type="button"
+          onClick={() => {
+            setLogoutError(null);
+            void load();
+          }}
+        >
           Erneut versuchen
         </button>
       </main>
@@ -276,37 +257,39 @@ export default function SessionGate({
     return (
       <main className="auth-page">
         <h1>Rezeptplaner: Anmeldung</h1>
-        <CredentialsForm
-          label="Anmelden"
-          submit={async (username, password) => {
-            await request("/auth/login", {
-              method: "POST",
-              body: JSON.stringify({ username, password }),
-            });
-            await load();
-          }}
-        />
+        <CredentialsForm label="Anmelden" submit={signIn} />
       </main>
     );
   if (session.enabled && session.role === "admin")
     return <AdminPage onLogout={onLogout} />;
+  const householdName = session.enabled
+    ? (session.household_name ?? null)
+    : null;
   return children(
     session.enabled ? (
-      <button
-        type="button"
-        className="text-button"
-        onClick={() =>
-          void onLogout().catch((cause: unknown) =>
-            setError(
-              cause instanceof Error
-                ? cause.message
-                : "Abmeldung fehlgeschlagen.",
-            ),
-          )
-        }
-      >
-        Abmelden
-      </button>
+      <div className="account">
+        {householdName && (
+          <span className="household-name" title={householdName}>
+            {householdName}
+          </span>
+        )}
+        <button
+          type="button"
+          className="text-button"
+          onClick={() =>
+            void onLogout().catch((cause: unknown) =>
+              setLogoutError(
+                cause instanceof Error
+                  ? cause.message
+                  : "Abmeldung fehlgeschlagen.",
+              ),
+            )
+          }
+        >
+          Abmelden
+        </button>
+      </div>
     ) : null,
+    householdName,
   );
 }

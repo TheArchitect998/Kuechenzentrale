@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from math import ceil
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -37,13 +38,32 @@ class HouseholdCreate(BaseModel):
 
 
 @router.get("/session")
-def session(account: Account | None = Depends(current_account)):
-    if not auth_enabled():
-        return {"enabled": False, "authenticated": True, "role": "household"}
+def session(
+    request: Request,
+    account: Account | None = Depends(current_account),
+    db: Session = Depends(get_db),
+):
+    enabled = auth_enabled()
+    household_name = None
+    expires_in = None
+    if account is not None:
+        login_session = db.get(LoginSession, token_hash(request.cookies[COOKIE_NAME]))
+        remaining = login_session.expires_at.replace(tzinfo=UTC) - datetime.now(UTC)
+        expires_in = max(1, ceil(remaining.total_seconds()))
+        if account.household_id is not None:
+            household_name = db.get(Household, account.household_id).name
+    if not enabled:
+        role = "household"
+    elif account is not None:
+        role = "admin" if account.is_admin else "household"
+    else:
+        role = None
     return {
-        "enabled": True,
-        "authenticated": account is not None,
-        "role": ("admin" if account.is_admin else "household") if account else None,
+        "enabled": enabled,
+        "authenticated": not enabled or account is not None,
+        "role": role,
+        "household_name": household_name,
+        "expires_in": expires_in,
     }
 
 

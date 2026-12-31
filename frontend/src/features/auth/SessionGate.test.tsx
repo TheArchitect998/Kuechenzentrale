@@ -1,6 +1,12 @@
 import "@testing-library/jest-dom/vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import {
+  render as renderWithoutRouter,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 import { request } from "../../api/recipes";
 import SessionGate from "./SessionGate";
@@ -11,6 +17,28 @@ vi.mock("../../api/recipes", () => ({
 }));
 
 beforeEach(() => vi.resetAllMocks());
+
+function render(ui: ReactElement) {
+  return renderWithoutRouter(<MemoryRouter>{ui}</MemoryRouter>);
+}
+
+it("offers password managers a native login form", async () => {
+  vi.mocked(request).mockResolvedValue({
+    enabled: true,
+    authenticated: false,
+    role: null,
+  });
+  render(<SessionGate>{() => null}</SessionGate>);
+
+  const username = await screen.findByLabelText("Benutzername");
+  const password = screen.getByLabelText("Passwort");
+  expect(username).toHaveAttribute("name", "username");
+  expect(username).toHaveAttribute("autocomplete", "username");
+  expect(password).toHaveAttribute("name", "password");
+  expect(password).toHaveAttribute("autocomplete", "current-password");
+  expect(username.closest("form")).toHaveAttribute("method", "post");
+  expect(username.closest("form")).toContainElement(password);
+});
 
 it("keeps the existing app accessible when login is disabled", async () => {
   vi.mocked(request).mockResolvedValue({

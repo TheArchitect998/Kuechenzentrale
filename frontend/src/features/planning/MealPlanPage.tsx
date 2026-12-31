@@ -26,20 +26,7 @@ import {
   shiftWeek,
   weekDates,
 } from "./week";
-
-const meals: { type: MealType; label: string }[] = [
-  { type: "breakfast", label: "Frühstück" },
-  { type: "lunch", label: "Mittagessen" },
-  { type: "afternoon", label: "Kaffee & Kuchen (16 Uhr)" },
-  { type: "dinner", label: "Abendessen" },
-];
-
-const courses: { type: MealCourse; label: string }[] = [
-  { type: "starter", label: "Vorspeise" },
-  { type: "main", label: "Hauptgang" },
-  { type: "side", label: "Beilage" },
-  { type: "dessert", label: "Nachtisch" },
-];
+import { courses, meals } from "./meals";
 
 function messageFromError(cause: unknown, fallback: string): string {
   return cause instanceof Error ? cause.message : fallback;

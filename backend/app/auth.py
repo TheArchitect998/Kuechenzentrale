@@ -75,7 +75,9 @@ def require_household(account: Account | None = Depends(current_account)) -> int
 
 
 def require_admin(account: Account | None = Depends(current_account)) -> Account:
-    if not auth_enabled() or account is None or not account.is_admin:
+    if auth_enabled() and account is None:
+        raise HTTPException(status_code=401, detail="Bitte melde dich an.")
+    if not auth_enabled() or not account.is_admin:
         raise HTTPException(status_code=403, detail="Administratorkonto erforderlich.")
     return account
 

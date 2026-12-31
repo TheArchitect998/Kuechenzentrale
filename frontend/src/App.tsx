@@ -1,5 +1,6 @@
-import { NavLink, Route, Routes } from "react-router-dom";
+import { Link, NavLink, Route, Routes } from "react-router-dom";
 import type { ReactNode } from "react";
+import HomePage from "./features/home/HomePage";
 import RecipeDetailPage from "./features/recipes/RecipeDetailPage";
 import RecipeEditorPage from "./features/recipes/RecipeEditorPage";
 import RecipeImportPage from "./features/recipes/RecipeImportPage";
@@ -20,16 +21,27 @@ const sections = [
 function App() {
   return (
     <SessionGate>
-      {(logoutButton) => <MainApp logoutButton={logoutButton} />}
+      {(accountControls, householdName) => (
+        <MainApp
+          accountControls={accountControls}
+          householdName={householdName}
+        />
+      )}
     </SessionGate>
   );
 }
 
-function MainApp({ logoutButton }: { logoutButton: ReactNode }) {
+function MainApp({
+  accountControls,
+  householdName,
+}: {
+  accountControls: ReactNode;
+  householdName: string | null;
+}) {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href="/" aria-label="Rezeptplaner Startseite">
+        <Link className="brand" to="/" aria-label="Rezeptplaner Startseite">
           <span className="brand-mark" aria-hidden="true">
             R
           </span>
@@ -37,7 +49,7 @@ function MainApp({ logoutButton }: { logoutButton: ReactNode }) {
             <strong>Rezeptplaner</strong>
             <small>Gutes Essen, gut geplant</small>
           </span>
-        </a>
+        </Link>
         <nav className="primary-nav" aria-label="Hauptnavigation">
           {sections.map((section) => (
             <NavLink
@@ -64,77 +76,13 @@ function MainApp({ logoutButton }: { logoutButton: ReactNode }) {
             <span className="status">
               <span aria-hidden="true" /> Alles an einem Ort
             </span>
-            {logoutButton}
+            {accountControls}
           </div>
         </header>
         <Routes>
           <Route
             path="/"
-            element={
-              <section className="welcome">
-                <p className="eyebrow">WILLKOMMEN IN DEINER KÜCHE</p>
-                <h1>
-                  Was kommt diese Woche
-                  <br />
-                  auf den Tisch?
-                </h1>
-                <p className="intro">
-                  Sammle deine Lieblingsrezepte, plane entspannt voraus und
-                  behalte den Einkauf ganz einfach im Blick.
-                </p>
-                <div className="welcome-actions">
-                  <NavLink className="button button-primary" to="/wochenplan">
-                    Woche planen <span aria-hidden="true">→</span>
-                  </NavLink>
-                  <NavLink className="button button-secondary" to="/rezepte">
-                    Rezepte ansehen
-                  </NavLink>
-                </div>
-                <div className="feature-grid">
-                  <article className="feature-card">
-                    <span
-                      className="feature-icon recipe-icon"
-                      aria-hidden="true"
-                    >
-                      01
-                    </span>
-                    <h2>Deine Rezepte</h2>
-                    <p>Alles, was du gerne kochst, an einem Ort.</p>
-                  </article>
-                  <article className="feature-card">
-                    <span className="feature-icon plan-icon" aria-hidden="true">
-                      02
-                    </span>
-                    <h2>Deine Woche</h2>
-                    <p>Mit wenigen Klicks entspannt vorausplanen.</p>
-                  </article>
-                  <NavLink className="feature-card-link" to="/einkauf">
-                    <article className="feature-card">
-                      <span
-                        className="feature-icon shop-icon"
-                        aria-hidden="true"
-                      >
-                        03
-                      </span>
-                      <h2>Dein Einkauf</h2>
-                      <p>Alles Nötige gesammelt auf einer Liste.</p>
-                    </article>
-                  </NavLink>
-                  <NavLink className="feature-card-link" to="/vorrat">
-                    <article className="feature-card">
-                      <span
-                        className="feature-icon pantry-icon"
-                        aria-hidden="true"
-                      >
-                        04
-                      </span>
-                      <h2>Dein Vorrat</h2>
-                      <p>Immer-da-Zutaten und was fast leer ist.</p>
-                    </article>
-                  </NavLink>
-                </div>
-              </section>
-            }
+            element={<HomePage householdName={householdName} />}
           />
           <Route path="/rezepte" element={<RecipeListPage />} />
           <Route path="/rezepte/archiv" element={<RecipeListPage archived />} />

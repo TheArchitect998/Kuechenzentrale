@@ -151,6 +151,22 @@ a {
   margin-left: auto;
 }
 
+.account {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.household-name {
+  overflow: hidden;
+  max-width: 16rem;
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .topbar > p,
 .eyebrow {
   color: #7e8878;
@@ -248,71 +264,62 @@ h1 {
   color: #424a3f;
 }
 
-.feature-grid {
+.welcome h1 {
+  overflow-wrap: anywhere;
+}
+
+.home-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   margin-top: clamp(52px, 9vh, 88px);
 }
 
-.feature-card-link {
-  display: block;
+.home-card {
+  display: flex;
   min-width: 0;
-  border-radius: 15px;
-  color: inherit;
-  text-decoration: none;
-}
-
-.feature-card-link:focus-visible {
-  outline: 3px solid #9bb98e;
-  outline-offset: 3px;
-}
-
-.feature-card {
-  min-height: 170px;
+  flex-direction: column;
   padding: 20px;
   border: 1px solid #e8ebe3;
   border-radius: 15px;
   background: rgb(255 255 255 / 75%);
+  overflow-wrap: anywhere;
 }
 
-.feature-icon {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  margin-bottom: 20px;
-  border-radius: 11px;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.recipe-icon {
-  background: #f4eddd;
-  color: #92733b;
-}
-
-.plan-icon {
-  background: #e8efe2;
-  color: #55744d;
-}
-
-.shop-icon {
-  background: #f2e9e4;
-  color: #95664e;
-}
-
-.pantry-icon {
-  background: #e9eee7;
-  color: #55744d;
-}
-
-.feature-card h2 {
-  margin-bottom: 7px;
+.home-card h2 {
+  margin-bottom: 12px;
   font-size: 14px;
 }
 
-.feature-card p,
+.home-card ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  list-style: none;
+}
+
+.home-card li > small {
+  display: block;
+  color: #7e8878;
+  font-size: 11px;
+}
+
+.home-count {
+  color: #456541;
+  font-family: Georgia, serif;
+  font-size: 30px;
+  font-weight: 500;
+}
+
+.home-card .text-link {
+  align-self: flex-start;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.home-card p,
 .coming-soon > p:not(.eyebrow) {
   margin-bottom: 0;
   color: #777e74;
@@ -413,33 +420,19 @@ h1 {
     padding: 68px 0 44px;
   }
 
-  .feature-grid {
+  .home-grid {
     grid-template-columns: 1fr;
     gap: 10px;
     margin-top: 45px;
   }
 
-  .feature-card {
-    display: grid;
-    min-height: 0;
-    grid-template-columns: 38px 1fr;
-    column-gap: 13px;
+  .home-card {
     padding: 15px;
-  }
-
-  .feature-icon {
-    grid-row: span 2;
-    margin: 0;
-  }
-
-  .feature-card h2 {
-    align-self: end;
-    margin-bottom: 4px;
   }
 }
 
 @media (min-width: 761px) and (max-width: 1000px) {
-  .feature-grid {
+  .home-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -2508,9 +2501,17 @@ h1 {
     grid-row: 2;
   }
 
-  .topbar-actions > .text-button {
+  .topbar-actions > .account {
     grid-column: 2;
     grid-row: 1 / span 2;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .household-name {
+    max-width: 8rem;
   }
 
   .shopping-day span {
