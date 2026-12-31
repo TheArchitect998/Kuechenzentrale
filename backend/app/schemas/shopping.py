@@ -36,6 +36,20 @@ class AlwaysAvailableIngredient(BaseModel):
     category: str
 
 
+class PantryIngredientOutput(AlwaysAvailableIngredient):
+    is_low: bool
+    already_present: bool = False
+
+
+class PantryIngredientCreate(BaseModel):
+    name: Annotated[str, Field(min_length=1, max_length=200)]
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def strip_name(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
 class ShoppingListOutput(BaseModel):
     week_start: date
     selected_dates: list[date]

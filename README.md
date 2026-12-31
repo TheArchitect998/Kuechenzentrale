@@ -100,6 +100,9 @@ Manuelle Kategorien haben stets Vorrang.
 Die Einkaufsliste lässt sich nach Kategorien drucken oder lokal als PDF
 erzeugen und teilen; ohne unterstützte Web Share API wird die PDF-Datei
 heruntergeladen.
+Im haushaltsbezogenen Vorrat lassen sich Immer-da-Zutaten suchen, nach
+Kategorien verwalten und direkt ohne Rezept hinzufügen. „Fast leer“ bringt sie
+zur Einkaufsliste zurück; Mengenverwaltung ist noch nicht enthalten.
 Rezepte können mit einem bis fünf Sternen bewertet werden. Bewertungen lassen
 sich ändern oder entfernen; Rezepte können danach gefiltert und sortiert
 werden, unbewertete Rezepte bleiben bei der Bewertungssortierung zuletzt.

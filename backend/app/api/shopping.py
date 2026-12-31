@@ -16,11 +16,14 @@ from app.schemas.shopping import (
     AlwaysAvailableIngredientUpdate,
     ManualShoppingItemCreate,
     ManualShoppingItemUpdate,
+    PantryIngredientCreate,
+    PantryIngredientOutput,
     ShoppingItemUpdate,
     ShoppingListItem,
     ShoppingListOutput,
     ShoppingSelectionUpdate,
 )
+from app.services.recipes import resolve_ingredient
 from app.services.shopping import (
     SHOPPING_CATEGORIES,
     build_shopping_list,
@@ -28,6 +31,7 @@ from app.services.shopping import (
     get_or_create_state,
     get_week_selection,
     save_week_selection,
+    suggest_category,
 )
 
 router = APIRouter(prefix="/api", tags=["shopping list"])
@@ -70,6 +74,84 @@ def read_manual_item(
     if item is None:
         raise HTTPException(status_code=404, detail="Manueller Einkaufseintrag nicht gefunden.")
     return item
+
+
+def pantry_ingredient_output(
+    db: Session,
+    household_id: int,
+    ingredient: Ingredient,
+    is_low: bool,
+    already_present: bool = False,
+) -> PantryIngredientOutput:
+    category = db.get(HouseholdIngredientCategory, (household_id, ingredient.id))
+    return PantryIngredientOutput(
+        ingredient_id=ingredient.id,
+        name=ingredient.name,
+        category=category.category if category is not None else suggest_category(ingredient.name),
+        is_low=is_low,
+        already_present=already_present,
+    )
+
+
+@router.get("/ingredients/always-available", response_model=list[PantryIngredientOutput])
+def list_always_available_ingredients(
+    household_id: int = Depends(require_household),
+    db: Session = Depends(get_db),
+) -> list[PantryIngredientOutput]:
+    records = db.execute(
+        select(Ingredient, HouseholdAlwaysAvailableIngredient)
+        .join(
+            HouseholdAlwaysAvailableIngredient,
+            HouseholdAlwaysAvailableIngredient.ingredient_id == Ingredient.id,
+        )
+        .where(HouseholdAlwaysAvailableIngredient.household_id == household_id)
+        .order_by(Ingredient.name)
+    ).all()
+    categories = {
+        row.ingredient_id: row.category
+        for row in db.scalars(
+            select(HouseholdIngredientCategory).where(
+                HouseholdIngredientCategory.household_id == household_id
+            )
+        )
+    }
+    items = [
+        PantryIngredientOutput(
+            ingredient_id=ingredient.id,
+            name=ingredient.name,
+            category=categories.get(ingredient.id) or suggest_category(ingredient.name),
+            is_low=state.is_low,
+        )
+        for ingredient, state in records
+    ]
+    return sorted(items, key=lambda item: (item.category.casefold(), item.name.casefold()))
+
+
+@router.post(
+    "/ingredients/always-available",
+    response_model=PantryIngredientOutput,
+)
+def add_always_available_ingredient(
+    data: PantryIngredientCreate,
+    household_id: int = Depends(require_household),
+    db: Session = Depends(get_db),
+) -> PantryIngredientOutput:
+    ingredient = resolve_ingredient(db, data.name)
+    db.flush()
+    state = db.get(HouseholdAlwaysAvailableIngredient, (household_id, ingredient.id))
+    if state is not None:
+        return pantry_ingredient_output(
+            db, household_id, ingredient, state.is_low, already_present=True
+        )
+
+    state = HouseholdAlwaysAvailableIngredient(
+        household_id=household_id,
+        ingredient_id=ingredient.id,
+        is_low=False,
+    )
+    db.add(state)
+    db.commit()
+    return pantry_ingredient_output(db, household_id, ingredient, state.is_low)
 
 
 @router.get("/shopping-categories", response_model=list[str])

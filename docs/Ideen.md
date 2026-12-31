@@ -8,9 +8,9 @@ Reihenfolge und Umfang der offenen Einträge bleiben offen.
 
 - [ ] **Automatisches Backup:** nächtlich sichern, die letzten Stände behalten
       und eine Kopie auf ein anderes Gerät legen. Restore gelegentlich testen.
-- [x] **„Immer da“-Zutaten:** je Haushalt markieren und eingeklappt anzeigen.
-      „Fast leer“ erscheint in Einkaufsliste, Druck, PDF und JSON-Export;
-      Abhaken markiert die Zutat wieder als aufgefüllt.
+- [x] **„Immer da“-Zutaten:** je Haushalt auf einer eigenen Vorrat-Seite
+      markieren und eingeklappt anzeigen. „Fast leer“ erscheint in Einkaufsliste,
+      Druck, PDF und JSON-Export; Abhaken markiert sie wieder als aufgefüllt.
 
 ## Einkaufen
 

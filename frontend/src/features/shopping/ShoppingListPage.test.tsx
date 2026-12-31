@@ -147,6 +147,26 @@ describe("ShoppingListPage", () => {
     });
   });
 
+  it("offers always-available marking on checked items without changing the check", async () => {
+    vi.mocked(getShoppingList).mockImplementation(async (weekStart) => ({
+      ...shoppingList(weekStart, weekDates(weekStart).map(formatDateInput)),
+      items: [{ ...item, checked: true }],
+    }));
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(
+      await screen.findByRole("checkbox", { name: "Mehl erledigt" }),
+    ).toBeChecked();
+    await user.click(await screen.findByRole("button", { name: "Immer da" }));
+
+    expect(setAlwaysAvailableIngredient).toHaveBeenCalledWith(1, false);
+    expect(updateShoppingItem).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("checkbox", { name: "Mehl erledigt" }),
+    ).toBeChecked();
+  });
+
   it("allows unmarking a low ingredient from the shopping list", async () => {
     vi.mocked(getShoppingList).mockImplementation(async (weekStart) => ({
       ...shoppingList(weekStart, weekDates(weekStart).map(formatDateInput)),

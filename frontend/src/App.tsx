@@ -6,6 +6,7 @@ import RecipeImportPage from "./features/recipes/RecipeImportPage";
 import RecipeListPage from "./features/recipes/RecipeListPage";
 import RecipeTransferPage from "./features/recipes/RecipeTransferPage";
 import MealPlanPage from "./features/planning/MealPlanPage";
+import PantryPage from "./features/pantry/PantryPage";
 import ShoppingListPage from "./features/shopping/ShoppingListPage";
 import SessionGate from "./features/auth/SessionGate";
 
@@ -13,6 +14,7 @@ const sections = [
   { path: "/rezepte", label: "Rezepte", icon: "R" },
   { path: "/wochenplan", label: "Wochenplan", icon: "W" },
   { path: "/einkauf", label: "Einkauf", icon: "E" },
+  { path: "/vorrat", label: "Vorrat", icon: "V" },
 ];
 
 function App() {
@@ -106,13 +108,30 @@ function MainApp({ logoutButton }: { logoutButton: ReactNode }) {
                     <h2>Deine Woche</h2>
                     <p>Mit wenigen Klicks entspannt vorausplanen.</p>
                   </article>
-                  <article className="feature-card">
-                    <span className="feature-icon shop-icon" aria-hidden="true">
-                      03
-                    </span>
-                    <h2>Dein Einkauf</h2>
-                    <p>Alles Nötige gesammelt auf einer Liste.</p>
-                  </article>
+                  <NavLink className="feature-card-link" to="/einkauf">
+                    <article className="feature-card">
+                      <span
+                        className="feature-icon shop-icon"
+                        aria-hidden="true"
+                      >
+                        03
+                      </span>
+                      <h2>Dein Einkauf</h2>
+                      <p>Alles Nötige gesammelt auf einer Liste.</p>
+                    </article>
+                  </NavLink>
+                  <NavLink className="feature-card-link" to="/vorrat">
+                    <article className="feature-card">
+                      <span
+                        className="feature-icon pantry-icon"
+                        aria-hidden="true"
+                      >
+                        04
+                      </span>
+                      <h2>Dein Vorrat</h2>
+                      <p>Immer-da-Zutaten und was fast leer ist.</p>
+                    </article>
+                  </NavLink>
                 </div>
               </section>
             }
@@ -132,6 +151,7 @@ function MainApp({ logoutButton }: { logoutButton: ReactNode }) {
           />
           <Route path="/wochenplan" element={<MealPlanPage />} />
           <Route path="/einkauf" element={<ShoppingListPage />} />
+          <Route path="/vorrat" element={<PantryPage />} />
           <Route
             path="*"
             element={<ComingSoon title="Seite nicht gefunden" />}

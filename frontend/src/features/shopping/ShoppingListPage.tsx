@@ -588,33 +588,31 @@ function ShoppingListPage() {
                               {item.manual && (
                                 <span className="manual-badge">Manuell</span>
                               )}
-                              {item.ingredient_id !== null &&
-                                !item.manual &&
-                                !item.checked && (
-                                  <button
-                                    className="shopping-always-action"
-                                    type="button"
-                                    disabled={savingItem !== null}
-                                    onClick={() => {
-                                      if (item.ingredient_id !== null) {
-                                        if (item.is_always_available) {
-                                          void unmarkAlwaysAvailable(
-                                            item.ingredient_id,
-                                          );
-                                        } else {
-                                          void saveAlwaysAvailable(
-                                            item.ingredient_id,
-                                            false,
-                                          );
-                                        }
+                              {item.ingredient_id !== null && !item.manual && (
+                                <button
+                                  className="shopping-always-action"
+                                  type="button"
+                                  disabled={savingItem !== null}
+                                  onClick={() => {
+                                    if (item.ingredient_id !== null) {
+                                      if (item.is_always_available) {
+                                        void unmarkAlwaysAvailable(
+                                          item.ingredient_id,
+                                        );
+                                      } else {
+                                        void saveAlwaysAvailable(
+                                          item.ingredient_id,
+                                          false,
+                                        );
                                       }
-                                    }}
-                                  >
-                                    {item.is_always_available
-                                      ? "Entmarkieren"
-                                      : "Immer da"}
-                                  </button>
-                                )}
+                                    }
+                                  }}
+                                >
+                                  {item.is_always_available
+                                    ? "Entmarkieren"
+                                    : "Immer da"}
+                                </button>
+                              )}
                             </div>
                             <div className="shopping-item-editors">
                               <label>

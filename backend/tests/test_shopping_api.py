@@ -391,6 +391,85 @@ def test_shopping_json_export_respects_always_available_status(client: TestClien
     assert [entry["name"] for entry in low_export["items"]] == ["Salz"]
 
 
+def test_pantry_add_preserves_existing_status_and_remove_keeps_ingredient(
+    client: TestClient,
+) -> None:
+    create_recipe(
+        client,
+        "Pfefferbrot",
+        [{"name": "Pfeffer", "amount": "1", "unit": "TL"}],
+    )
+    existing = client.get("/api/ingredients", params={"search": "Pfeffer"}).json()["items"][0]
+    added = client.post(
+        "/api/ingredients/always-available",
+        json={"name": "  Pfeffer  "},
+    )
+    assert added.status_code == 200
+    assert added.json()["ingredient_id"] == existing["id"]
+    assert added.json()["is_low"] is False
+    assert added.json()["already_present"] is False
+
+    client.put(
+        f"/api/ingredients/{existing['id']}/always-available",
+        json={"is_low": True},
+    )
+    repeated = client.post(
+        "/api/ingredients/always-available",
+        json={"name": "PFEFFER"},
+    )
+    assert repeated.status_code == 200
+    assert repeated.json()["already_present"] is True
+    assert repeated.json()["is_low"] is True
+
+    standalone = client.post(
+        "/api/ingredients/always-available",
+        json={"name": "Salz"},
+    )
+    assert standalone.status_code == 200
+    assert standalone.json()["is_low"] is False
+    assert standalone.json()["name"] == "Salz"
+
+    pantry = client.get("/api/ingredients/always-available").json()
+    assert {item["name"] for item in pantry} == {"Pfeffer", "Salz"}
+    assert next(item for item in pantry if item["name"] == "Pfeffer")["is_low"] is True
+
+    removed = client.delete(f"/api/ingredients/{existing['id']}/always-available")
+    assert removed.status_code == 204
+    assert (
+        client.get("/api/ingredients", params={"search": "Pfeffer"}).json()["items"][0]["id"]
+        == existing["id"]
+    )
+    assert {item["name"] for item in client.get("/api/ingredients/always-available").json()} == {
+        "Salz"
+    }
+
+
+def test_marking_checked_shopping_item_as_always_available_keeps_it_checked(
+    client: TestClient,
+) -> None:
+    recipe_id = create_recipe(
+        client,
+        "Brot",
+        [{"name": "Salz", "amount": "1", "unit": "TL"}],
+    )
+    plan_recipe(client, recipe_id, "2026-12-07")
+    item = client.get("/api/shopping-lists/2026-12-07").json()["items"][0]
+    client.put(
+        "/api/shopping-lists/2026-12-07/items",
+        json={"item_key": item["item_key"], "checked": True},
+    )
+
+    marked = client.put(
+        f"/api/ingredients/{item['ingredient_id']}/always-available",
+        json={"is_low": False},
+    )
+    assert marked.status_code == 200
+    result = client.get("/api/shopping-lists/2026-12-07").json()
+    checked_item = next(entry for entry in result["items"] if entry["name"] == "Salz")
+    assert checked_item["checked"] is True
+    assert checked_item["is_always_available"] is True
+
+
 def test_shopping_list_rejects_non_monday_and_dates_outside_week(client: TestClient) -> None:
     assert client.get("/api/shopping-lists/2026-12-08").status_code == 422
     outside_week = client.get(

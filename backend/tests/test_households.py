@@ -185,6 +185,18 @@ def test_household_plan_shopping_and_preferences_are_isolated(clients) -> None:
     assert [item["name"] for item in second_list["items"]] == ["Milch"]
     assert second_list["always_available"] == []
 
+    first.put(
+        f"/api/ingredients/{ingredient_id}/always-available",
+        json={"is_low": True},
+    )
+    repeated = first.post(
+        "/api/ingredients/always-available",
+        json={"name": " MILCH "},
+    )
+    assert repeated.json()["already_present"] is True
+    assert repeated.json()["is_low"] is True
+    assert second.get("/api/ingredients/always-available").json() == []
+
 
 def test_login_rate_limit_blocks_repeated_attempts(clients) -> None:
     _, first, _ = clients

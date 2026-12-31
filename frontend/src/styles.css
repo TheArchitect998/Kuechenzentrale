@@ -250,9 +250,22 @@ h1 {
 
 .feature-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   margin-top: clamp(52px, 9vh, 88px);
+}
+
+.feature-card-link {
+  display: block;
+  min-width: 0;
+  border-radius: 15px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.feature-card-link:focus-visible {
+  outline: 3px solid #9bb98e;
+  outline-offset: 3px;
 }
 
 .feature-card {
@@ -287,6 +300,11 @@ h1 {
 .shop-icon {
   background: #f2e9e4;
   color: #95664e;
+}
+
+.pantry-icon {
+  background: #e9eee7;
+  color: #55744d;
 }
 
 .feature-card h2 {
@@ -417,6 +435,12 @@ h1 {
   .feature-card h2 {
     align-self: end;
     margin-bottom: 4px;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1000px) {
+  .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -1578,6 +1602,204 @@ h1 {
   }
 }
 
+.pantry-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 48px 0 64px;
+}
+
+.pantry-heading {
+  margin-bottom: 28px;
+}
+
+.pantry-heading h1 {
+  margin: 10px 0;
+  font-size: clamp(36px, 5vw, 52px);
+}
+
+.pantry-heading .intro {
+  max-width: 650px;
+}
+
+.pantry-add-section,
+.pantry-list-section {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid #e6e9e1;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.pantry-add-section h2,
+.pantry-list-heading h2 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: 19px;
+}
+
+.pantry-add-form {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.pantry-add-form .form-field {
+  flex: 1;
+}
+
+.pantry-add-form .button {
+  min-width: 130px;
+}
+
+.pantry-suggestions {
+  display: grid;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 1px solid #e5e9e1;
+  border-radius: 9px;
+  list-style: none;
+  overflow: hidden;
+}
+
+.pantry-suggestions li + li {
+  border-top: 1px solid #eef0eb;
+}
+
+.pantry-suggestions button {
+  display: grid;
+  width: 100%;
+  min-height: 48px;
+  gap: 3px;
+  padding: 8px 12px;
+  border: 0;
+  background: #fff;
+  color: #353d33;
+  cursor: pointer;
+  text-align: left;
+}
+
+.pantry-suggestions button:hover {
+  background: #f5f8f2;
+}
+
+.pantry-suggestions small {
+  color: #7a8176;
+}
+
+.pantry-message {
+  margin: 12px 0;
+  color: #456541;
+  font-size: 13px;
+}
+
+.pantry-list-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.pantry-search {
+  display: grid;
+  width: min(100%, 300px);
+  gap: 5px;
+  color: #72796f;
+  font-size: 11px;
+}
+
+.pantry-search input {
+  min-height: 44px;
+  padding: 8px 11px;
+  border: 1px solid #dfe4da;
+  border-radius: 8px;
+  background: #fff;
+  color: #353d33;
+  font: inherit;
+}
+
+.pantry-groups {
+  display: grid;
+  gap: 18px;
+}
+
+.pantry-group h3 {
+  margin: 0;
+  padding: 0 0 8px;
+  border-bottom: 1px solid #e9ece5;
+  color: #5d6758;
+  font-size: 12px;
+}
+
+.pantry-group ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pantry-group li {
+  display: flex;
+  min-height: 68px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid #eef0eb;
+}
+
+.pantry-item-name,
+.pantry-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.pantry-item-name strong {
+  color: #353d33;
+  font-size: 14px;
+}
+
+.pantry-status {
+  padding: 4px 8px;
+  border-radius: 20px;
+  background: #edf2e9;
+  color: #456541;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.pantry-status-low {
+  background: #f4eddd;
+  color: #806b3c;
+}
+
+.pantry-action {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #d6e0d0;
+  border-radius: 9px;
+  background: #f5f8f2;
+  color: #456541;
+  cursor: pointer;
+  font:
+    600 12px "Segoe UI",
+    sans-serif;
+}
+
+.pantry-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.pantry-action-remove {
+  border-color: #eadfd9;
+  background: #fff;
+  color: #8a5745;
+}
+
 .shopping-page {
   max-width: 1080px;
   margin: 0 auto;
@@ -2025,6 +2247,36 @@ h1 {
 }
 
 @media (max-width: 760px) {
+  .pantry-page {
+    padding: 32px 0 44px;
+  }
+
+  .pantry-add-section,
+  .pantry-list-section {
+    padding: 15px;
+  }
+
+  .pantry-add-form,
+  .pantry-list-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .pantry-add-form .button,
+  .pantry-search {
+    width: 100%;
+  }
+
+  .pantry-group li {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .pantry-item-actions {
+    width: 100%;
+  }
+
   .shopping-page {
     padding: 32px 0 44px;
   }
@@ -2230,6 +2482,16 @@ h1 {
 }
 
 @media (max-width: 420px) {
+  .primary-nav {
+    gap: 2px;
+  }
+
+  .nav-link {
+    padding-right: 1px;
+    padding-left: 1px;
+    font-size: 9px;
+  }
+
   .topbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
