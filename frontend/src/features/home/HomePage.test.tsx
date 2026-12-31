@@ -133,11 +133,12 @@ it("reports a failed block without presenting it as empty", async () => {
 });
 
 it.each([
-  ["at New Year", new Date(2027, 0, 1, 0, 5), "2027-01-01", "2026-12-28"],
-  ["on Monday", new Date(2027, 0, 4, 0, 5), "2027-01-04", "2027-01-04"],
+  ["at New Year", 1, "2027-01-01", "2026-12-28"],
+  ["on Monday", 4, "2027-01-04", "2027-01-04"],
 ])(
   "uses the device's local date shortly after midnight %s",
-  async (_label, now, today, weekStart) => {
+  async (_label, day, today, weekStart) => {
+    const now = new Date(2027, 0, day, 0, 5);
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(now);
     // Ohne wirksame Zeitzone würde der Test eine UTC-Berechnung nicht bemerken.
