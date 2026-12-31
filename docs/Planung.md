@@ -144,18 +144,18 @@ offene Ergänzungen stehen in Abschnitt 11.
 
 ### Priorität 2
 
-- Rezeptbilder und Bildoptimierung
-- Favoriten und zuletzt gekocht
+- Rezeptbilder sind umgesetzt; Bildoptimierung bleibt offen
+- Favoriten und Anzeige des letzten Kochzeitpunkts sind umgesetzt
 - Wiederverwendbare Wochenvorlagen
-- Druckansicht für Rezepte (Einkaufsliste bereits umgesetzt)
-- Import und Export der Daten als JSON
+- Druckansicht für Rezepte und Einkaufsliste ist umgesetzt
+- Import und Export von Rezepten und Einkaufslisten als JSON ist umgesetzt
 - PWA-Unterstützung für Installation auf dem Startbildschirm
 - Vorratsliste zur Berücksichtigung vorhandener Zutaten
 - Einheitenlexikon und steuerbare Zuordnung von Zutatensynonymen
 
 ### Priorität 3
 
-- Benutzerlogin und getrennte Haushalte
+- Optionaler Benutzerlogin und getrennte Haushaltsdaten sind umgesetzt
 - Familienfreigabe
 - Rezepte über URL importieren
 - Automatische Erkennung von Zutaten aus Rezepttext
@@ -208,6 +208,10 @@ offene Ergänzungen stehen in Abschnitt 11.
 - Bestätigungsdialog nur bei wirklich zerstörenden Aktionen
 
 ## 7. Datenmodell
+
+Der folgende Entwurf beschreibt das geplante Modell, nicht das vollständige
+aktuelle Datenbankschema. Rezeptbilder liegen inzwischen als BLOBs in SQLite;
+Bewertungen, Favoriten und Kochzeiten werden je Haushalt verwaltet.
 
 ```text
 recipe
@@ -425,7 +429,7 @@ Ergebnis [x]: Leere Anwendung kann auf amd64 und ARM64 gebaut werden.
 - [x] Rezeptliste, Suche, Detailansicht und Editor
 - [x] Tests für API und grundlegende Formulare
 
-Ergebnis [x]: Rezepte können angelegt, geöffnet, geändert und gelöscht werden.
+Ergebnis [x]: Rezepte können angelegt, geöffnet, geändert und archiviert werden.
 
 ### Etappe 2: Wochenplan
 
@@ -450,19 +454,21 @@ Ergebnis [x]: Der Wochenplan erzeugt eine nutzbare Einkaufsliste.
 
 ### Etappe 4: Betrieb und Härtung
 
-- [x] ARM64-Build und Test auf Raspberry Pi (bisher erfolgreich)
+- [x] ARM64-Build
+- [ ] Test auf Raspberry Pi unabhängig belegen
 - [x] Persistentes Volume und automatische Datenbankmigration
 - [x] Backup- und Wiederherstellungsskript
-- [x] Manuelles Backup und Restore auf Raspberry Pi mit der SQLite-Backup-API
-      im Container getestet (nicht mit scripts/database.py)
+- [ ] Manuelles Backup und Restore auf Raspberry Pi unabhängig belegen
 - [x] Verbesserte Fehlermeldungen
-- [x] Responsive- und Barrierefreiheitstest
+- [ ] Responsive- und Barrierefreiheitstest unabhängig belegen
 - [x] Installations- und Updateanleitung
 - [x] Konfliktärmerer Host-Port 8180 als Compose-Standard
-- [x] Updates und Neustarts mit echten Nutzdaten auf dem Raspberry Pi geprüft
+- [ ] Updates und Neustarts mit echten Nutzdaten auf dem Raspberry Pi
+      unabhängig belegen
 
-Ergebnis [x]: ARM64-Build, Backup und Restore mit der SQLite-Backup-API sowie Updates
-und Neustarts mit echten Nutzdaten auf dem Raspberry Pi erfolgreich geprüft.
+Ergebnis [ ]: Der ARM64-Build ist eingerichtet. Frühere Dokumentation meldet
+erfolgreiche Raspberry-Pi-Tests; unabhängig nachprüfbare Testnachweise liegen
+im Repository nicht vor.
 
 ### Etappe 5: Komfortfunktionen
 
@@ -476,7 +482,7 @@ offenen Punkte sind noch nicht festgelegt.
 - [ ] Automatisches nächtliches Backup mit Aufbewahrung mehrerer Stände, einer Kopie
   auf einem anderen Gerät und regelmäßig getesteter Wiederherstellung
 - [ ] "Immer da"-Zutaten markieren, damit sie nicht in der Einkaufsliste erscheinen
-- [ ] Rezeptbilder, Favoriten und Anzeige zuletzt gekochter Rezepte
+- [x] Rezeptbilder, Favoriten und Anzeige zuletzt gekochter Rezepte
 - [ ] Wochenvorlagen speichern und wiederverwenden
 - [ ] Rezepte per URL importieren: strukturierte `schema.org/Recipe`-Daten auslesen,
   eine Vorschau vor dem Speichern anzeigen
@@ -485,10 +491,10 @@ offenen Punkte sind noch nicht festgelegt.
 - [ ] Kochmodus mit einem Schritt pro Ansicht, großer Schrift, Timern und
   eingeschaltetem Display (HTTPS erforderlich)
 - [ ] Ladenreihenfolge für Einkaufskategorien passend zum Weg durch den Supermarkt
-- [ ] Import/Export für Rezepte und Einkaufsliste sowie Druckansicht für Rezepte
+- [x] JSON-Import/Export für Rezepte und Einkaufsliste sowie Druckansicht für Rezepte
 - [ ] Optional PWA für eine offline lesbare und abhakbare Einkaufsliste mit späterer
   Synchronisierung (HTTPS erforderlich)
-- [ ] Optional Login, falls Zugriff außerhalb des privaten Netzes benötigt wird
+- [x] Optionaler Login und getrennte Haushaltsdaten für privates Netz oder VPN
 
 ### Etappe 6: Bedienbarer Restore
 
@@ -577,7 +583,8 @@ Der bevorzugte Aufbau ist ein Docker-Compose-Dienst mit:
 ### Produktionsdaten
 
 - SQLite-Datei unter /app/data/app.db im persistenten Volume
-- Rezeptbilder und ihre Speicherung sind noch nicht implementiert
+- Rezeptbilder liegen als BLOBs in derselben SQLite-Datenbank und sind im
+  Datenbank-Backup enthalten
 - Niemals Daten direkt in das Container-Image schreiben
 
 ### Beispiel für den Betrieb
@@ -626,7 +633,7 @@ Falls Zugriff über das Internet gewünscht ist:
 
 ### Regelmäßige Sicherung
 
-- Tägliche Kopie der SQLite-Datenbank; Bilder einbeziehen, sobald unterstützt
+- Tägliche Kopie der SQLite-Datenbank einschließlich der gespeicherten Bilder
 - Sicherung vor Updates
 - Eine Kopie außerhalb des Raspberry Pi
 - Wiederherstellung regelmäßig testen
@@ -673,8 +680,8 @@ Die folgenden ursprünglichen Schritte bleiben als Projektverlauf erhalten:
 6. [ ] Tests auf Docker Desktop amd64 durchführen, danach erst arm64.
    Die CI prüft amd64/arm64-Builds und Tests, belegt aber keinen Test mit Docker
    Desktop auf amd64.
-7. [x] Das System früh auf dem Raspberry Pi testen, damit ARM64-Probleme nicht
-   erst am Ende auftauchen. ARM64-Test bisher erfolgreich.
+7. [ ] Den frühen Raspberry-Pi-Test unabhängig belegen; die bisherige
+   Dokumentation meldet einen erfolgreichen ARM64-Test.
 
 Aktuelle offene Vorhaben stehen in Etappe 5 und 6 sowie in
 [Roadmap.md](Roadmap.md) und [Ideen.md](Ideen.md).

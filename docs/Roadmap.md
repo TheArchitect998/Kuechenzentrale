@@ -40,13 +40,16 @@ Frameworkwahl ausdrücklich entschieden werden.
 
 ## Etappen
 
-### A. Etappe 4 abgeschlossen
+### A. Etappe 4: Hardwaretests nachweisen
 
-- [x] ARM64-Image auf echter Raspberry-Pi-Hardware testen (bisher erfolgreich).
-- [x] Manuelles Backup und Restore auf dem Raspberry Pi über die SQLite-
-  Backup-API im Container testen (nicht mit `scripts/database.py`).
-- [x] Updates und Neustarts dort mit echten Nutzdaten prüfen.
-- [x] Erfolgreichen ARM64-Test in `Planung.md` abhaken.
+Die bisherige Dokumentation meldet erfolgreiche Tests auf einem Raspberry Pi;
+unabhängig nachprüfbare Testnachweise liegen im Repository nicht vor.
+
+- [ ] ARM64-Image auf echter Raspberry-Pi-Hardware testen oder Test belegen.
+- [ ] Manuelles Backup und Restore über die SQLite-Backup-API im Container
+  auf dem Raspberry Pi testen oder Test belegen.
+- [ ] Updates und Neustarts dort mit echten Nutzdaten testen oder Test belegen.
+- [ ] Responsive- und Barrierefreiheitstest durchführen oder Test belegen.
 
 ### Komfortfunktionen: aktueller Stand
 

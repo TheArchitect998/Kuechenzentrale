@@ -39,13 +39,14 @@ Reihenfolge und Umfang der offenen Einträge bleiben offen.
 - [x] **Sternebewertung:** 1 bis 5 Sterne je Rezept, änderbar und entfernbar,
       „nicht bewertet“ als Standard. Nach Bewertung filtern und sortieren;
       unbewertete Rezepte bleiben zuletzt.
-- [ ] **Rezeptbilder:** Bilder zu Rezepten speichern und anzeigen; Sicherung
+- [x] **Rezeptbilder:** Bilder zu Rezepten speichern und anzeigen; Sicherung
       und Wiederherstellung der Bilder berücksichtigen.
 - [ ] **Import per URL:** strukturierte Daten der Seite auslesen
       (schema.org/Recipe), Vorschau vor dem Speichern wie beim PDF-Import.
 - [ ] **Kochmodus:** ein Schritt pro Ansicht, große Schrift, Timer, Display
       bleibt an (benötigt HTTPS).
-- [ ] **Zuletzt gekocht:** zeigen, was lange nicht auf dem Tisch war.
+- [x] **Zuletzt gekocht:** letzten Kochzeitpunkt anzeigen und danach sortieren.
+- [ ] **Lange nicht gekocht:** älteste Kochzeitpunkte zuerst anzeigen.
 
 ## Wochenplan
 

@@ -34,7 +34,7 @@ Eine vollständige Installations-, Update- und Datenbank-Backup-Anleitung,
 einschließlich Raspberry-Pi-Betrieb, steht in
 [docs/installation.md](docs/installation.md).
 Die längerfristige Roadmap für automatisierte Wiederherstellung sowie
-Desktop- und Mobil-Clients steht in [Roadmap.md](Roadmap.md).
+Desktop- und Mobil-Clients steht in [docs/Roadmap.md](docs/Roadmap.md).
 
 Status prüfen:
 
