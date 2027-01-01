@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_BACKUP_DIR = Path.home() / "Rezeptplaner-Backups"
+DEFAULT_BACKUP_DIR = Path.home() / "Kuechenzentrale-Backups"
 
 _BACKUP_IN_CONTAINER = """
 from pathlib import Path
@@ -111,7 +111,7 @@ def create_backup(output: Path | None) -> Path:
     destination = (
         output.expanduser().resolve()
         if output is not None
-        else DEFAULT_BACKUP_DIR / f"rezeptplaner-{_timestamp()}.db"
+        else DEFAULT_BACKUP_DIR / f"kuechenzentrale-{_timestamp()}.db"
     )
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists():

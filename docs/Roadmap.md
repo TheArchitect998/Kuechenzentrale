@@ -26,8 +26,8 @@ Frameworkwahl ausdrücklich entschieden werden.
 
 ## Bereits eingeplant
 
-- **Host-Port 8180:** Compose veröffentlicht die Anwendung standardmäßig unter
-  `http://localhost:8180`; intern bleibt der Container-Port 8080. `APP_PORT`
+- **Host-Port 8181:** Compose veröffentlicht die Anwendung standardmäßig unter
+  `http://localhost:8181`; der Container-Port ist ebenfalls 8181. `APP_PORT`
   überschreibt den Host-Port weiterhin.
 - **Restore mit laufendem Dienst:** Das Ziel ist, den Restore-Befehl starten zu
   können, während die Anwendung läuft. Der sichere erste Schritt ist ein

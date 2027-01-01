@@ -13,7 +13,7 @@ interface Household {
 async function logout(): Promise<void> {
   const response = await fetch("/api/auth/logout", {
     method: "POST",
-    headers: { "X-Rezeptplaner": "1" },
+    headers: { "X-Kuechenzentrale": "1" },
   });
   if (!response.ok)
     throw await apiErrorFromResponse(response, "Abmeldung fehlgeschlagen.");

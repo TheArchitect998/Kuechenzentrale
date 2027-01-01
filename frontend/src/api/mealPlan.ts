@@ -35,7 +35,7 @@ export function updateMealPlanEntry(
 export async function deleteMealPlanEntry(id: number): Promise<void> {
   const response = await fetch(`/api/meal-plan/${id}`, {
     method: "DELETE",
-    headers: { "X-Rezeptplaner": "1" },
+    headers: { "X-Kuechenzentrale": "1" },
   });
   if (!response.ok) {
     throw await apiErrorFromResponse(

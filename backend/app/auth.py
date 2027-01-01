@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.models import Account, LoginSession
 
-COOKIE_NAME = "rezeptplaner_session"
+COOKIE_NAME = "kuechenzentrale_session"
 SESSION_HOURS = 12
 hasher = PasswordHasher()
 DUMMY_HASH = hasher.hash(secrets.token_urlsafe(32))

@@ -63,9 +63,10 @@ def clients(tmp_path, monkeypatch) -> Iterator[tuple[TestClient, TestClient, Tes
 
 
 def login(client: TestClient, username: str, password: str):
-    client.headers["X-Rezeptplaner"] = "1"
+    client.headers["X-Kuechenzentrale"] = "1"
     response = client.post("/api/auth/login", json={"username": username, "password": password})
     assert response.status_code == 200
+    assert "kuechenzentrale_session=" in response.headers["set-cookie"]
     assert "httponly" in response.headers["set-cookie"].lower()
 
 
@@ -75,6 +76,14 @@ def test_login_admin_authorization_csrf_and_session_revocation(clients) -> None:
     assert (
         first.post(
             "/api/auth/login", json={"username": "eins", "password": "eins-password-123"}
+        ).status_code
+        == 403
+    )
+    assert (
+        first.post(
+            "/api/auth/login",
+            headers={"X-Rezeptplaner": "1"},
+            json={"username": "eins", "password": "eins-password-123"},
         ).status_code
         == 403
     )
@@ -225,7 +234,7 @@ def test_session_hides_household_name_when_login_is_disabled(clients, monkeypatc
 
 def test_login_rate_limit_blocks_repeated_attempts(clients) -> None:
     _, first, _ = clients
-    first.headers["X-Rezeptplaner"] = "1"
+    first.headers["X-Kuechenzentrale"] = "1"
     for _ in range(5):
         response = first.post(
             "/api/auth/login", json={"username": "eins", "password": "wrong-password"}

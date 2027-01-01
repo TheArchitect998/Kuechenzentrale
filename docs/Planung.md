@@ -462,7 +462,7 @@ Ergebnis [x]: Der Wochenplan erzeugt eine nutzbare Einkaufsliste.
 - [x] Verbesserte Fehlermeldungen
 - [ ] Responsive- und Barrierefreiheitstest unabhängig belegen
 - [x] Installations- und Updateanleitung
-- [x] Konfliktärmerer Host-Port 8180 als Compose-Standard
+- [x] Konfliktärmerer Host-Port 8181 als Compose-Standard
 - [ ] Updates und Neustarts mit echten Nutzdaten auf dem Raspberry Pi
       unabhängig belegen
 
@@ -578,7 +578,7 @@ Der bevorzugte Aufbau ist ein Docker-Compose-Dienst mit:
 - einem Web-/Backend-Container
 - optional separatem Frontend-Build während der Erstellung
 - einem persistenten Datenvolume
-- einer konfigurierbaren Portweiterleitung, standardmäßig 8180:8080
+- einer konfigurierbaren Portweiterleitung, standardmäßig 8181:8181
 - einer Healthcheck-Anweisung
 
 ### Produktionsdaten
@@ -593,7 +593,7 @@ Der bevorzugte Aufbau ist ein Docker-Compose-Dienst mit:
 1. Repository auf dem Raspberry Pi mit `git pull` aktualisieren.
 2. Mit `docker compose up --build -d` neu bauen und starten.
 3. Status mit `docker compose ps` prüfen.
-4. Im Browser `http://raspberrypi:8180` aufrufen.
+4. Im Browser `http://raspberrypi:8181` aufrufen.
 
 Alternativ den Stack in Dockhand neu bereitstellen und dabei das Image bauen.
 

@@ -14,24 +14,21 @@ Bereitstellen auf deinem eigenen Gerät aus dem Quellcode gebaut.
 
 | Feld | Wert |
 |---|---|
-| Repository | `https://github.com/TheArchitect998/Rezeptplaner.git` |
+| Repository | `https://github.com/TheArchitect998/Kuechenzentrale.git` |
 | Branch | `main` |
 | Compose-Datei | `compose.yaml` |
-| Stack-Name | `rezeptplaner` bei Neuinstallation; sonst den bisherigen Namen |
-
-`rezeptplaner` bleibt der technische Compose-Projektname; der App-Name ist
-Küchenzentrale.
+| Stack-Name | `kuechenzentrale` |
 
 Empfohlene Umgebungsvariablen für den Betrieb mit Anmeldung:
 
 ```text
 AUTH_ENABLED=true
 AUTH_SECURE_COOKIE=false
-APP_PORT=8180
+APP_PORT=8181
 ```
 
 Ohne diese Einstellungen sind Anmeldung und Secure-Cookie laut `compose.yaml`
-und `.env.example` standardmäßig deaktiviert; der Host-Port ist 8180.
+und `.env.example` standardmäßig deaktiviert; der Host-Port ist 8181.
 `AUTH_SECURE_COOKIE=true` nur setzen, wenn die App ausschließlich über HTTPS
 aufgerufen wird. Bei einem privaten Repository ist zusätzlich ein Deploy Key
 oder Token mit Lesezugriff nötig. Zugangsdaten nicht in die Repository-URL
@@ -63,14 +60,11 @@ fehl, nutze einen Git-Client mit SHA-256-Unterstützung auf der Kommandozeile.
 ## Alternative: Kommandozeile
 
 ```sh
-git clone https://github.com/TheArchitect998/Rezeptplaner.git
-cd Rezeptplaner
+git clone https://github.com/TheArchitect998/Kuechenzentrale.git
+cd Kuechenzentrale
 cp .env.example .env   # Für Anmeldung AUTH_ENABLED=true setzen
-docker compose -p rezeptplaner up --build -d
+docker compose up --build -d
 ```
-
-Bei einer bestehenden Installation statt `rezeptplaner` den bisherigen
-Compose-Projektnamen verwenden, damit das bisherige Volume erhalten bleibt.
 
 ## Nach dem ersten Start
 
@@ -81,7 +75,7 @@ App-Containers anlegen:
 python -m app.manage create-admin
 ```
 
-Danach `http://<server-ip>:8180` aufrufen, als Admin anmelden und für den
+Danach `http://<server-ip>:8181` aufrufen, als Admin anmelden und für den
 Standardhaushalt einen Haushaltszugang einrichten. Bei geändertem `APP_PORT`
 den entsprechenden Port verwenden. Das Admin-Konto dient nur der Verwaltung;
 für Rezepte und Wochenplanung ist ein Haushaltszugang erforderlich.

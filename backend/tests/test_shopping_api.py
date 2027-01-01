@@ -1,3 +1,4 @@
+import json
 from collections.abc import Iterator
 from datetime import date
 from decimal import Decimal
@@ -94,6 +95,7 @@ def test_shopping_json_export_and_append_import(client: TestClient) -> None:
     client.put(f"/api/shopping-lists/{week}/manual/{state_id}", json={"checked": True})
     exported = client.get(f"/api/transfer/shopping/{week}")
     assert exported.status_code == 200
+    assert exported.json()["format"] == "kuechenzentrale-shopping"
     target_week = "2026-12-14"
     client.post(f"/api/shopping-lists/{target_week}/manual", json={"name": "Brot"})
     result = client.post(
@@ -114,6 +116,23 @@ def test_shopping_json_export_and_append_import(client: TestClient) -> None:
         == 422
     )
     assert len(client.get(f"/api/shopping-lists/{target_week}").json()["items"]) == 2
+
+
+def test_existing_shopping_json_export_remains_importable(client: TestClient) -> None:
+    archive = {
+        "format": "rezeptplaner-shopping",
+        "version": 1,
+        "items": [{"name": "Milch", "checked": True}],
+    }
+    week = "2026-12-14"
+    result = client.post(
+        f"/api/transfer/shopping/{week}",
+        files={"file": ("einkauf.json", json.dumps(archive), "application/json")},
+    )
+    assert result.status_code == 200
+    assert result.json() == {"imported": 1}
+    item = client.get(f"/api/shopping-lists/{week}").json()["items"][0]
+    assert item["name"] == "Milch" and item["checked"]
 
 
 def test_shopping_list_sums_compatible_units_and_keeps_text_quantities_separate(

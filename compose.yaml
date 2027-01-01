@@ -1,16 +1,18 @@
+name: kuechenzentrale
+
 services:
   app:
     build:
       context: .
       dockerfile: docker/Dockerfile
-    image: rezeptplaner:local
+    image: kuechenzentrale:local
     restart: unless-stopped
     environment:
       DATABASE_URL: sqlite:////app/data/app.db
       AUTH_ENABLED: "${AUTH_ENABLED:-false}"
       AUTH_SECURE_COOKIE: "${AUTH_SECURE_COOKIE:-false}"
     ports:
-      - "${APP_PORT:-8180}:8080"
+      - "${APP_PORT:-8181}:8181"
     volumes:
       - recipe_data:/app/data
     healthcheck:
@@ -18,7 +20,7 @@ services:
         - CMD
         - python
         - -c
-        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/api/health', timeout=2)"
+        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8181/api/health', timeout=2)"
       interval: 30s
       timeout: 3s
       start_period: 10s

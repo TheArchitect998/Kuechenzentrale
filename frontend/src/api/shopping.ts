@@ -49,7 +49,7 @@ export async function removeAlwaysAvailableIngredient(
 ): Promise<void> {
   const response = await fetch(
     `/api/ingredients/${ingredientId}/always-available`,
-    { method: "DELETE", headers: { "X-Rezeptplaner": "1" } },
+    { method: "DELETE", headers: { "X-Kuechenzentrale": "1" } },
   );
   if (!response.ok) {
     throw await apiErrorFromResponse(
@@ -86,7 +86,7 @@ export async function deleteManualShoppingItem(
 ): Promise<void> {
   const response = await fetch(
     `/api/shopping-lists/${weekStart}/manual/${stateId}`,
-    { method: "DELETE", headers: { "X-Rezeptplaner": "1" } },
+    { method: "DELETE", headers: { "X-Kuechenzentrale": "1" } },
   );
   if (!response.ok) {
     throw await apiErrorFromResponse(

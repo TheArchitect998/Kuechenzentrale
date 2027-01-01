@@ -11,7 +11,7 @@ export interface Session {
   expires_in?: number | null;
 }
 
-export const SESSION_CHANGE_KEY = "rezeptplaner-session-change";
+export const SESSION_CHANGE_KEY = "kuechenzentrale-session-change";
 
 const signedOut: Session = {
   enabled: true,

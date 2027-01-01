@@ -16,7 +16,7 @@ class TransferRecipe(RecipeCreate):
 
 
 class RecipeArchive(BaseModel):
-    format: Literal["rezeptplaner-recipes"]
+    format: Literal["kuechenzentrale-recipes", "rezeptplaner-recipes"]
     version: Literal[1]
     recipes: list[TransferRecipe] = Field(max_length=10000)
 
@@ -26,6 +26,6 @@ class TransferShoppingItem(ManualShoppingItemCreate):
 
 
 class ShoppingArchive(BaseModel):
-    format: Literal["rezeptplaner-shopping"]
+    format: Literal["kuechenzentrale-shopping", "rezeptplaner-shopping"]
     version: Literal[1]
     items: list[TransferShoppingItem] = Field(max_length=10000)

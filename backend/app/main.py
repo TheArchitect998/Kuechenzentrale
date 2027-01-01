@@ -16,7 +16,7 @@ from app.api.transfer import router as transfer_router
 from app.auth import auth_enabled, require_household
 from app.db.session import get_db
 
-APP_VERSION = package_version("rezeptplaner")
+APP_VERSION = package_version("kuechenzentrale")
 app = FastAPI(title="Küchenzentrale", version=APP_VERSION)
 static_dir = Path(__file__).parent / "static"
 
@@ -33,7 +33,7 @@ async def require_same_origin_header(request: Request, call_next):
         auth_enabled()
         and request.url.path.startswith("/api/")
         and request.method not in ("GET", "HEAD", "OPTIONS")
-        and request.headers.get("X-Rezeptplaner") != "1"
+        and request.headers.get("X-Kuechenzentrale") != "1"
     ):
         return JSONResponse(status_code=403, content={"detail": "Ungültige Anfrage."})
     response = await call_next(request)

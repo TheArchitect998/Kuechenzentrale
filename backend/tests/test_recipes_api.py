@@ -235,6 +235,7 @@ def test_recipe_json_round_trip_preview_and_invalid_import(client: TestClient) -
 
     exported = client.get("/api/transfer/recipes")
     assert exported.status_code == 200
+    assert exported.json()["format"] == "kuechenzentrale-recipes"
     files = {"file": ("rezepte.json", exported.content, "application/json")}
     preview = client.post("/api/transfer/recipes/preview", files=files)
     assert preview.status_code == 200

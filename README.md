@@ -27,16 +27,13 @@ v2. Ein fertiges Image wird nicht bereitgestellt; Compose baut es lokal aus
 dem Quellcode:
 
 ```sh
-git clone https://github.com/TheArchitect998/Rezeptplaner.git
-cd Rezeptplaner
+git clone https://github.com/TheArchitect998/Kuechenzentrale.git
+cd Kuechenzentrale
 docker compose up --build -d
 ```
 
-Der Compose-Projektname `rezeptplaner` bleibt unverändert und ist der
-technische Name; der App-Name lautet Küchenzentrale.
-
-Danach ist die Anwendung unter <http://localhost:8180> erreichbar. Der
-Host-Port ist standardmäßig 8180, der Container-Port 8080. Für einen anderen
+Danach ist die Anwendung unter <http://localhost:8181> erreichbar. Der
+Host- und der Container-Port sind standardmäßig 8181. Für einen anderen
 Host-Port eine `.env`-Datei auf Basis von [.env.example](.env.example) anlegen
 und `APP_PORT` setzen. Das benannte Volume `recipe_data` enthält die
 persistente Datenbank.

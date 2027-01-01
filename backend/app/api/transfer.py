@@ -87,7 +87,7 @@ def export_recipes(
             base64.b64encode(recipe.image_data).decode("ascii") if recipe.image_data else None
         )
         entries.append(TransferRecipe.model_validate(detail))
-    archive = RecipeArchive(format="rezeptplaner-recipes", version=1, recipes=entries)
+    archive = RecipeArchive(format="kuechenzentrale-recipes", version=1, recipes=entries)
     return download_json(archive.model_dump_json(), "rezepte.json")
 
 
@@ -163,7 +163,7 @@ def export_shopping(
         db, household_id, week_start, get_week_selection(db, household_id, week_start)
     )
     archive = ShoppingArchive(
-        format="rezeptplaner-shopping",
+        format="kuechenzentrale-shopping",
         version=1,
         items=[
             TransferShoppingItem(

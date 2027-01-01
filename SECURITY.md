@@ -9,7 +9,7 @@ Sicherheitsmeldungen beziehen sich auf den aktuellen Stand des `main`-Branches.
 Bitte keine Sicherheitslücken oder vertraulichen Details in einem öffentlichen
 Issue melden. Nutze stattdessen GitHubs **Private vulnerability reporting**:
 
-1. Öffne den [Security-Bereich](https://github.com/TheArchitect998/Rezeptplaner/security/advisories).
+1. Öffne den [Security-Bereich](https://github.com/TheArchitect998/Kuechenzentrale/security/advisories).
 2. Wähle **Report a vulnerability** und beschreibe die betroffene Version, die
    Auswirkungen und möglichst nachvollziehbare Schritte zur Reproduktion.
 

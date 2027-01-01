@@ -26,8 +26,8 @@ docker compose version
 Repository klonen und die Anwendung starten:
 
 ```sh
-git clone https://github.com/TheArchitect998/Rezeptplaner.git
-cd Rezeptplaner
+git clone https://github.com/TheArchitect998/Kuechenzentrale.git
+cd Kuechenzentrale
 docker compose up --build -d
 ```
 
@@ -37,7 +37,7 @@ Zugangsdaten nicht in die Repository-URL oder eingecheckte Konfiguration
 schreiben.
 
 Compose baut das Image passend zur Architektur des Geräts. Die Anwendung ist
-anschließend unter `http://localhost:8180` erreichbar. Auf einem Raspberry Pi
+anschließend unter `http://localhost:8181` erreichbar. Auf einem Raspberry Pi
 ersetze `localhost` durch den Hostnamen oder die lokale IP-Adresse des Pi.
 
 Optional kann der Host-Port angepasst werden. Lege `.env` ausgehend von
@@ -49,7 +49,7 @@ Prüfe Start und Datenbankverbindung:
 ```sh
 docker compose ps
 docker compose logs --tail=100 app
-curl --fail http://localhost:8180/api/health
+curl --fail http://localhost:8181/api/health
 ```
 
 Der Health-Endpunkt gibt `{"status":"ok"}` zurück, wenn die Datenbank erreichbar
@@ -70,7 +70,7 @@ kann ein neues, leeres Compose-Volume erzeugen.
    Commits zugreifen.
 2. In Dockhand den vorhandenen Stack bearbeiten oder für eine Neuinstallation
    einen Git-Stack anlegen:
-   - Repository: `https://github.com/TheArchitect998/Rezeptplaner.git`
+   - Repository: `https://github.com/TheArchitect998/Kuechenzentrale.git`
    - Branch: `main` beziehungsweise der verwendete Branch
    - Compose-Datei: `compose.yaml`
    - **„Images beim Bereitstellen bauen“** aktivieren.
@@ -79,7 +79,7 @@ kann ein neues, leeres Compose-Volume erzeugen.
    ```text
    AUTH_ENABLED=true
    AUTH_SECURE_COOKIE=false
-   APP_PORT=8180
+   APP_PORT=8181
    ```
 
    Bei einem bestehenden Stack den bisher verwendeten `APP_PORT` beibehalten,
@@ -106,7 +106,7 @@ kann ein neues, leeres Compose-Volume erzeugen.
    mindestens 12 Zeichen lang sein und wird nicht in die Befehlszeile
    geschrieben. Wenn bereits ein Administratorkonto existiert, dieses
    verwenden; der Befehl legt kein zweites an.
-6. Im Browser `http://<server-ip>:8180` aufrufen; bei geändertem `APP_PORT`
+6. Im Browser `http://<server-ip>:8181` aufrufen; bei geändertem `APP_PORT`
    den entsprechenden Port verwenden. Als Administrator anmelden, für den
    **Standardhaushalt** einen Zugang einrichten und bei Bedarf weitere
    Haushalte anlegen. Danach als Admin abmelden und mit einem Haushaltszugang
@@ -183,7 +183,7 @@ nicht erforderlich.
 
 Erstelle Backups regelmäßig sowie immer vor einem Update. Das Skript benötigt
 einen laufenden App-Container und überprüft die SQLite-Integrität. Ohne
-`--output` wird das Backup im Ordner `Rezeptplaner-Backups` im Home-Verzeichnis
+`--output` wird das Backup im Ordner `Kuechenzentrale-Backups` im Home-Verzeichnis
 des aktuellen Benutzers abgelegt:
 
 ```sh
@@ -211,7 +211,7 @@ docker compose stop app
 python scripts/database.py restore ./backup.db
 docker compose up -d app
 docker compose ps
-curl --fail http://localhost:8180/api/health
+curl --fail http://localhost:8181/api/health
 ```
 
 Bei nicht-interaktiver Ausführung muss die Ersetzung ausdrücklich bestätigt
@@ -240,7 +240,7 @@ den Docker-Host kopiert und aus dem Volume entfernt:
 
 ```sh
 CONTAINER="<container>"
-BACKUP="$PWD/rezeptplaner-$(date +%Y%m%d-%H%M%S).db"
+BACKUP="$PWD/kuechenzentrale-$(date +%Y%m%d-%H%M%S).db"
 BACKUP_NAME="${BACKUP##*/}"
 
 docker exec "$CONTAINER" python -c '
@@ -272,7 +272,7 @@ und stellt die Sicherung über die SQLite-Backup-API wieder her:
 
 ```sh
 CONTAINER="<container>"
-BACKUP="$PWD/rezeptplaner-YYYYMMDD-HHMMSS.db"
+BACKUP="$PWD/kuechenzentrale-YYYYMMDD-HHMMSS.db"
 IMAGE=$(docker inspect --format '{{.Config.Image}}' "$CONTAINER")
 SAFETY="app.db.before-restore-$(date +%Y%m%d-%H%M%S).db"
 
@@ -307,7 +307,7 @@ Bei erfolgreichem Restore den Health-Endpunkt prüfen, bei Bedarf den Host-Port
 anpassen:
 
 ```sh
-curl --fail http://localhost:8180/api/health
+curl --fail http://localhost:8181/api/health
 ```
 
 Schlägt der Restore fehl, bleibt der App-Container gestoppt. Erst den Fehler
@@ -337,7 +337,7 @@ python scripts/database.py backup
 git pull --ff-only
 docker compose up --build -d
 docker compose ps
-curl --fail http://localhost:8180/api/health
+curl --fail http://localhost:8181/api/health
 ```
 
 Die Migrationen laufen beim Start des neuen Containers automatisch. Bei

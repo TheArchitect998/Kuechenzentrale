@@ -20,6 +20,6 @@ repeats the request with `confirm_planned=true`. Restore archived recipes with
 With `AUTH_ENABLED=true`, recipe, planning, shopping, and transfer endpoints
 require a household session. The admin session is restricted to household
 administration. State-changing API calls, including login and logout, must
-send `X-Rezeptplaner: 1`; session cookies are HTTP-only and same-site strict.
+send `X-Kuechenzentrale: 1`; session cookies are HTTP-only and same-site strict.
 Use VPN access only and follow the setup instructions in
 `docs/installation.md`. This does not enable public HTTPS exposure.
