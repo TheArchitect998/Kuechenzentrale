@@ -33,6 +33,8 @@ und 15 MB pro Datei. Zutatenüberschriften können auch eine Mengenangabe wie
 Eine vollständige Installations-, Update- und Datenbank-Backup-Anleitung,
 einschließlich Raspberry-Pi-Betrieb, steht in
 [docs/installation.md](docs/installation.md).
+Für die Bereitstellung mit Dockhand oder Portainer siehe
+[docs/bereitstellung.md](docs/bereitstellung.md).
 Die längerfristige Roadmap für automatisierte Wiederherstellung sowie
 Desktop- und Mobil-Clients steht in [docs/Roadmap.md](docs/Roadmap.md).
 
