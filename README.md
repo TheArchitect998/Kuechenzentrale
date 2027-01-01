@@ -9,6 +9,13 @@ privates Netzwerk gedacht. Optional schützt ein Login getrennte Haushalte.
 Für Zugriff von außerhalb ist ein VPN vorgesehen, keine direkte
 Internetfreigabe.
 
+## Entstehung
+
+Dieses Projekt wurde mit Unterstützung von KI-Werkzeugen entwickelt.
+Anforderungen, Entscheidungen, Tests auf eigener Hardware und der Betrieb
+liegen bei mir. Der Code kann trotzdem Fehler enthalten; Nutzung auf eigene
+Verantwortung.
+
 ## Mit Docker Compose starten
 
 Voraussetzungen: Git und Docker Engine oder Docker Desktop mit Docker Compose
