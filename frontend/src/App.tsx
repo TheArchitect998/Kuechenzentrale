@@ -10,6 +10,7 @@ import MealPlanPage from "./features/planning/MealPlanPage";
 import PantryPage from "./features/pantry/PantryPage";
 import ShoppingListPage from "./features/shopping/ShoppingListPage";
 import SessionGate from "./features/auth/SessionGate";
+import VersionAttribution from "./VersionAttribution";
 
 const sections = [
   { path: "/rezepte", label: "Rezepte", icon: "R" },
@@ -67,6 +68,7 @@ function MainApp({
           ))}
         </nav>
         <p className="sidebar-note">Deine Küche. Deine Woche. Dein Plan.</p>
+        <VersionAttribution />
       </aside>
 
       <main className="main-content">

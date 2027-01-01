@@ -1,3 +1,4 @@
+from importlib.metadata import version as package_version
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -15,7 +16,8 @@ from app.api.transfer import router as transfer_router
 from app.auth import auth_enabled, require_household
 from app.db.session import get_db
 
-app = FastAPI(title="Küchenzentrale", version="0.1.0")
+APP_VERSION = package_version("rezeptplaner")
+app = FastAPI(title="Küchenzentrale", version=APP_VERSION)
 static_dir = Path(__file__).parent / "static"
 
 app.include_router(auth_router)
@@ -53,7 +55,7 @@ def health(db: Session = Depends(get_db)) -> dict[str, str]:
             status_code=503,
             detail="Die Datenbank ist nicht erreichbar.",
         ) from exc
-    return {"status": "ok"}
+    return {"status": "ok", "version": APP_VERSION}
 
 
 @app.get("/")

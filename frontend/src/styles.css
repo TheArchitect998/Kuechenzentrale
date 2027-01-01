@@ -129,6 +129,21 @@ a {
   font-size: 11px;
 }
 
+.version-attribution {
+  color: #92988e;
+  font-size: 10px;
+}
+
+.sidebar > .version-attribution {
+  margin: 8px 8px 0;
+}
+
+.auth-login-content > .version-attribution {
+  display: block;
+  margin-top: 14px;
+  text-align: center;
+}
+
 .main-content {
   min-width: 0;
   padding: 0 7.2%;
@@ -379,6 +394,12 @@ h1 {
   .brand,
   .sidebar-note {
     display: none;
+  }
+
+  .sidebar > .version-attribution {
+    order: -1;
+    margin: 0 0 4px;
+    text-align: center;
   }
 
   .primary-nav {

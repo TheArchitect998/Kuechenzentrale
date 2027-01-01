@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.base import Base
 from app.db.session import get_db
-from app.main import app
+from app.main import APP_VERSION, app
 
 
 @pytest.fixture
@@ -39,7 +39,14 @@ def test_health_endpoint_returns_ok(client: TestClient) -> None:
     response = client.get("/api/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "ok", "version": APP_VERSION}
+    assert app.openapi()["info"]["version"] == APP_VERSION
+
+
+def test_app_version_comes_from_version_file() -> None:
+    version_file = Path(__file__).resolve().parents[2] / "VERSION"
+
+    assert APP_VERSION == version_file.read_text(encoding="utf-8").strip()
 
 
 def test_health_endpoint_reports_database_failure(

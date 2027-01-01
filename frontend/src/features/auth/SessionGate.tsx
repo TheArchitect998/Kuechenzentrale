@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { apiErrorFromResponse, request } from "../../api/recipes";
+import VersionAttribution from "../../VersionAttribution";
 import { useSession } from "./useSession";
 
 interface Household {
@@ -284,6 +285,7 @@ export default function SessionGate({
             <p>Rezepte, Wochenplan, Einkauf und Vorrat</p>
           </header>
           <CredentialsForm label="Anmelden" submit={signIn} login />
+          <VersionAttribution />
         </div>
       </main>
     );

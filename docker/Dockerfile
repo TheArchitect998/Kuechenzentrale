@@ -1,6 +1,7 @@
 FROM node:22-alpine AS frontend-build
 
 WORKDIR /frontend
+COPY VERSION /VERSION
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
@@ -12,6 +13,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
 WORKDIR /app
+COPY VERSION /VERSION
 COPY backend/pyproject.toml backend/README.md ./
 COPY backend/app ./app
 COPY backend/alembic.ini ./alembic.ini

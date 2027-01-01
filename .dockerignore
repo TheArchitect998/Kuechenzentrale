@@ -13,3 +13,4 @@ frontend/dist
 frontend/*.tsbuildinfo
 backend/.pytest_cache
 backend/.ruff_cache
+!VERSION

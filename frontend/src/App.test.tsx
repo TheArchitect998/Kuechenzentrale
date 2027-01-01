@@ -77,6 +77,7 @@ it("shows the household in the header, then leaves all data on logout", async ()
   const button = await screen.findByRole("button", { name: "Abmelden" });
   const header = button.closest("header")!;
   expect(header).toContainElement(screen.getByText("DEIN ALLTAGSBEGLEITER"));
+  expect(screen.getByText("v1.0.0 · TheArchitect998")).toBeInTheDocument();
   expect(within(header).getByText("Familie Muster")).toBeInTheDocument();
   await screen.findByText("Geheimsalz");
   await user.click(screen.getByRole("link", { name: /Zum Vorrat/ }));

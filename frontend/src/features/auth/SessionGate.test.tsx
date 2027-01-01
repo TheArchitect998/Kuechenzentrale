@@ -42,6 +42,7 @@ it("offers password managers a native login form", async () => {
   expect(
     screen.getByText("Rezepte, Wochenplan, Einkauf und Vorrat"),
   ).toBeVisible();
+  expect(screen.getByText("v1.0.0 · TheArchitect998")).toBeVisible();
 });
 
 it("toggles password visibility without submitting or changing its value", async () => {
