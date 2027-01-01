@@ -153,6 +153,10 @@ describe("RecipeDetailPage ratings", () => {
       await screen.findByRole("button", { name: "Rezept drucken" }),
     );
     expect(print).toHaveBeenCalledOnce();
+    expect(screen.getByText("Küchenzentrale")).toBeInTheDocument();
+    expect(
+      screen.getByText("Rezepte, Wochenplan, Einkauf und Vorrat"),
+    ).toBeInTheDocument();
     print.mockRestore();
   });
 });

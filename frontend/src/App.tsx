@@ -41,13 +41,13 @@ function MainApp({
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <Link className="brand" to="/" aria-label="Rezeptplaner Startseite">
+        <Link className="brand" to="/" aria-label="Küchenzentrale Startseite">
           <span className="brand-mark" aria-hidden="true">
-            R
+            K
           </span>
-          <span>
-            <strong>Rezeptplaner</strong>
-            <small>Gutes Essen, gut geplant</small>
+          <span className="brand-copy">
+            <strong>Küchenzentrale</strong>
+            <small>Rezepte, Wochenplan, Einkauf und Vorrat</small>
           </span>
         </Link>
         <nav className="primary-nav" aria-label="Hauptnavigation">
@@ -115,7 +115,7 @@ function ComingSoon({ title }: { title: string }) {
     <section className="coming-soon">
       <p className="eyebrow">SCHRITT FÜR SCHRITT</p>
       <h1>{title}</h1>
-      <p>Hier entsteht der nächste Teil deines Rezeptplaners.</p>
+      <p>Hier entsteht der nächste Teil der Küchenzentrale.</p>
       <NavLink className="text-link" to="/">
         Zur Übersicht <span aria-hidden="true">→</span>
       </NavLink>

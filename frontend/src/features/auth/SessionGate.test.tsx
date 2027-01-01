@@ -38,8 +38,10 @@ it("offers password managers a native login form", async () => {
   expect(password).toHaveAttribute("autocomplete", "current-password");
   expect(username.closest("form")).toHaveAttribute("method", "post");
   expect(username.closest("form")).toContainElement(password);
-  expect(screen.getByRole("heading", { name: "Rezeptplaner" })).toBeVisible();
-  expect(screen.getByText("Gutes Essen, gut geplant")).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Küchenzentrale" })).toBeVisible();
+  expect(
+    screen.getByText("Rezepte, Wochenplan, Einkauf und Vorrat"),
+  ).toBeVisible();
 });
 
 it("toggles password visibility without submitting or changing its value", async () => {

@@ -15,7 +15,7 @@ from app.api.transfer import router as transfer_router
 from app.auth import auth_enabled, require_household
 from app.db.session import get_db
 
-app = FastAPI(title="Rezeptplaner", version="0.1.0")
+app = FastAPI(title="Küchenzentrale", version="0.1.0")
 static_dir = Path(__file__).parent / "static"
 
 app.include_router(auth_router)

@@ -249,6 +249,10 @@ describe("ShoppingListPage", () => {
 
     expect(print).toHaveBeenCalledOnce();
     const printSheet = document.querySelector(".shopping-print-sheet");
+    expect(printSheet).toHaveTextContent("Küchenzentrale");
+    expect(printSheet).toHaveTextContent(
+      "Rezepte, Wochenplan, Einkauf und Vorrat",
+    );
     expect(printSheet).toHaveTextContent("3 offene Positionen");
     expect(printSheet).toHaveTextContent("Mehl");
     expect(printSheet).toHaveTextContent("Manuell");

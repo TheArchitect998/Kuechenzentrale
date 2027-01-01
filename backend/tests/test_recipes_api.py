@@ -259,6 +259,33 @@ def test_recipe_json_round_trip_preview_and_invalid_import(client: TestClient) -
     assert client.get("/api/recipes").json()["total"] == 2
 
 
+def test_existing_recipe_json_export_remains_importable(client: TestClient) -> None:
+    archive = {
+        "format": "rezeptplaner-recipes",
+        "version": 1,
+        "recipes": [recipe_data("Rezept aus vorhandenem Export")],
+    }
+    files = {
+        "file": (
+            "rezepte.json",
+            json.dumps(archive),
+            "application/json",
+        )
+    }
+
+    preview = client.post("/api/transfer/recipes/preview", files=files)
+    assert preview.status_code == 200
+    assert preview.json()["items"][0]["title"] == "Rezept aus vorhandenem Export"
+
+    imported = client.post(
+        "/api/transfer/recipes/import",
+        files=files,
+        data={"selected": "[0]"},
+    )
+    assert imported.status_code == 200
+    assert imported.json() == {"imported": 1}
+
+
 def test_stale_recipe_version_returns_conflict(client: TestClient) -> None:
     recipe = client.post("/api/recipes", json=recipe_data()).json()
     update = recipe_data("Neue Suppe")

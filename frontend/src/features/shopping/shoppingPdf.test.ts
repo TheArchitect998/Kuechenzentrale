@@ -29,6 +29,8 @@ describe("shopping PDF", () => {
     const bytes = await pdf.arrayBuffer();
     const text = new TextDecoder("windows-1252").decode(bytes);
 
+    expect(text).toContain("Küchenzentrale");
+    expect(text).toContain("Rezepte, Wochenplan, Einkauf und Vorrat");
     expect(text).toContain("Käse è î ½");
     expect(text).toContain("½ Packung");
   });

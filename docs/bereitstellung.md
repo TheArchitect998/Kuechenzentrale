@@ -19,6 +19,9 @@ Bereitstellen auf deinem eigenen Gerät aus dem Quellcode gebaut.
 | Compose-Datei | `compose.yaml` |
 | Stack-Name | `rezeptplaner` bei Neuinstallation; sonst den bisherigen Namen |
 
+`rezeptplaner` bleibt der technische Compose-Projektname; der App-Name ist
+Küchenzentrale.
+
 Empfohlene Umgebungsvariablen für den Betrieb mit Anmeldung:
 
 ```text

@@ -36,18 +36,26 @@ export async function createShoppingListPdf(
   function drawHeader() {
     pdf.setTextColor(37, 44, 37);
     pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(9);
+    pdf.text("Küchenzentrale", margin, y + 4);
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(8);
+    pdf.setTextColor(90, 99, 86);
+    pdf.text("Rezepte, Wochenplan, Einkauf und Vorrat", margin, y + 9);
+    pdf.setFont("helvetica", "bold");
     pdf.setFontSize(20);
-    pdf.text("Einkaufsliste", margin, y + 7);
+    pdf.setTextColor(37, 44, 37);
+    pdf.text("Einkaufsliste", margin, y + 17);
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(10);
     pdf.setTextColor(90, 99, 86);
-    pdf.text(`Woche ${formatWeekRange(weekStart)}`, margin, y + 14);
+    pdf.text(`Woche ${formatWeekRange(weekStart)}`, margin, y + 24);
     pdf.text(
       `${items.length} offene ${items.length === 1 ? "Position" : "Positionen"}`,
       margin,
-      y + 20,
+      y + 30,
     );
-    y += 29;
+    y += 39;
   }
 
   function addPage() {

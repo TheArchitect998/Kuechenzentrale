@@ -518,7 +518,7 @@ offenen Punkte sind noch nicht festgelegt.
 
 - Windows- und Linux-Apps jeweils in zwei Modi bereitstellen: Standalone oder Client
 - Standalone enthält Backend und eigene Datenbank; kein Docker oder Server erforderlich
-- Client verbindet sich mit einem gewählten Rezeptplaner-Server und hält keine konkurrierende Datenbank
+- Client verbindet sich mit einem gewählten Küchenzentrale-Server und hält keine konkurrierende Datenbank
 - Linux-Clients für Linux Mint und Fedora paketieren und auf beiden Distributionen testen
 - Standalone-Datenbanken in beschreibbaren Benutzer-Datenverzeichnissen speichern
 - Windows- und Linux-Updates, Signierung und Fehlerberichte definieren
@@ -527,7 +527,7 @@ offenen Punkte sind noch nicht festgelegt.
 ### Etappe 9: Android-Client
 
 - Smartphones und Tablets erhalten ausschließlich den Client-Modus
-- Android-App verbindet sich mit dem Rezeptplaner-Server im Heimnetz
+- Android-App verbindet sich mit dem Küchenzentrale-Server im Heimnetz
 - Serverauswahl, Verbindungsstatus und mobile Bedienung umsetzen
 - Paket signieren und auf mehreren Android-Geräten testen
 

@@ -397,6 +397,10 @@ function ShoppingListPage() {
       )}
       {isCurrentList && (
         <section className="shopping-print-sheet" aria-hidden="true">
+          <div className="shopping-print-brand">
+            Küchenzentrale
+            <span>Rezepte, Wochenplan, Einkauf und Vorrat</span>
+          </div>
           <h1>Einkaufsliste</h1>
           <p>Woche {formatWeekRange(weekStart)}</p>
           <p>

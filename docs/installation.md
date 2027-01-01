@@ -88,7 +88,7 @@ kann ein neues, leeres Compose-Volume erzeugen.
 4. Den Stack bereitstellen und warten, bis der App-Container läuft. Beim Start
    werden ausstehende Migrationen angewendet. Prüfe bei Fehlern die
    Containerlogs und lösche das Datenvolume nicht.
-5. In Dockhand das interaktive Terminal des Rezeptplaner-App-Containers öffnen
+5. In Dockhand das interaktive Terminal des Küchenzentrale-App-Containers öffnen
    und das Administratorkonto anlegen:
 
    ```sh

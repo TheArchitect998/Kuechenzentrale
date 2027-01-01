@@ -2,20 +2,20 @@
 
 ## Zielbild
 
-Der Rezeptplaner soll folgende Betriebsarten unterstützen:
+Die Küchenzentrale soll folgende Betriebsarten unterstützen:
 
 1. **Server:** verwaltet Rezepte, Wochenplan und Einkaufsliste und speichert
    alle Daten zentral. Er kann auf einem Raspberry Pi, einem Linux-Rechner
    oder vorerst mit Docker Desktop unter Windows laufen.
 2. **Standalone-Desktop-Apps:** vollständige Programme für Windows, Linux Mint
    und Fedora, die Backend und eigene SQLite-Datenbank lokal mitbringen und
-   keinen separaten Rezeptplaner-Server benötigen.
+   keinen separaten Küchenzentrale-Server benötigen.
 3. **Desktop-Clients:** installierbare Programme für Windows, Linux Mint und
    Fedora, die sich mit einem vom Nutzer ausgewählten Server im Heimnetz
    verbinden. Sie zeigen die Serverdaten an und führen keine zweite,
    unabhängig änderbare Datenbank.
 4. **Mobile Clients:** Android- und später optional iOS-Apps, die ausschließlich
-   als Clients mit einem Rezeptplaner-Server arbeiten. Smartphones und Tablets
+   als Clients mit einem Küchenzentrale-Server arbeiten. Smartphones und Tablets
    hosten keine eigene Serverinstanz.
 
 Der bestehende Browserzugriff bleibt zunächst erhalten. Eine installierbare
@@ -145,7 +145,7 @@ unabhängig nachprüfbare Testnachweise liegen im Repository nicht vor.
 ### E. Android und später iOS
 
 - Smartphones und Tablets erhalten ausschließlich den **Client-Modus**; sie
-  hosten weder das Rezeptplaner-Backend noch eine eigene maßgebliche Datenbank.
+  hosten weder das Küchenzentrale-Backend noch eine eigene maßgebliche Datenbank.
 - Android-Client zuerst: Serveradresse eintragen oder per QR-Code übernehmen,
   Verbindung im Heimnetz testen, wichtige Ansichten und Einkauf per Touch
   bereitstellen.

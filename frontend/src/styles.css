@@ -63,6 +63,11 @@ a {
 .brand strong,
 .brand small {
   display: block;
+  overflow-wrap: anywhere;
+}
+
+.brand-copy {
+  min-width: 0;
 }
 
 .brand strong {
@@ -915,6 +920,10 @@ h1 {
 
 .recipe-detail > .text-link {
   margin: 0 0 22px;
+}
+
+.recipe-print-brand {
+  display: none;
 }
 
 .recipe-detail-heading {
@@ -2392,6 +2401,19 @@ h1 {
     width: 100%;
   }
 
+  .recipe-print-brand {
+    display: block;
+    margin: 0 0 5mm;
+    color: #5a6356;
+    font-size: 9pt;
+  }
+
+  .recipe-print-brand span {
+    display: block;
+    margin-top: 1mm;
+    font-size: 8pt;
+  }
+
   .recipe-detail > .text-link,
   .recipe-detail-actions,
   .recipe-image-section label,
@@ -2415,6 +2437,18 @@ h1 {
     margin: 0 0 5mm;
     font-family: Georgia, serif;
     font-size: 20pt;
+  }
+
+  .shopping-print-brand {
+    margin-bottom: 5mm;
+    color: #5a6356;
+    font-size: 9pt;
+  }
+
+  .shopping-print-brand span {
+    display: block;
+    margin-top: 1mm;
+    font-size: 8pt;
   }
 
   .shopping-print-sheet > p {
@@ -2562,13 +2596,16 @@ h1 {
 
 .auth-login-brand h1 {
   margin-bottom: 6px;
-  font-size: 34px;
+  font-size: clamp(26px, 8vw, 34px);
+  overflow-wrap: anywhere;
 }
 
 .auth-login-brand p {
+  max-width: 100%;
   margin-bottom: 0;
   color: #72796f;
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .auth-login-form {

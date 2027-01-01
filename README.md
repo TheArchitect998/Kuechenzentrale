@@ -1,8 +1,10 @@
-# Rezeptplaner
+# Küchenzentrale
 
-Rezeptplaner ist eine selbst gehostete Webanwendung zum Verwalten von Rezepten,
-Planen von Mahlzeiten und Erstellen von Einkaufslisten. Rezepte können auch aus
-PDF-Dateien importiert werden; die Texterkennung läuft lokal.
+Rezepte, Wochenplan, Einkauf und Vorrat
+
+Küchenzentrale ist eine selbst gehostete Webanwendung zum Verwalten von
+Rezepten, Planen von Mahlzeiten und Erstellen von Einkaufslisten. Rezepte
+können auch aus PDF-Dateien importiert werden; die Texterkennung läuft lokal.
 
 Das Projekt ist für Docker auf `linux/amd64` und `linux/arm64` sowie für ein
 privates Netzwerk gedacht. Optional schützt ein Login getrennte Haushalte.
@@ -27,6 +29,9 @@ git clone https://github.com/TheArchitect998/Rezeptplaner.git
 cd Rezeptplaner
 docker compose up --build -d
 ```
+
+Der Compose-Projektname `rezeptplaner` bleibt unverändert und ist der
+technische Name; der App-Name lautet Küchenzentrale.
 
 Danach ist die Anwendung unter <http://localhost:8180> erreichbar. Der
 Host-Port ist standardmäßig 8180, der Container-Port 8080. Für einen anderen

@@ -156,6 +156,10 @@ function RecipeDetailPage() {
 
   return (
     <article className="recipe-detail">
+      <p className="recipe-print-brand">
+        Küchenzentrale
+        <span>Rezepte, Wochenplan, Einkauf und Vorrat</span>
+      </p>
       <Link
         className="text-link"
         to={recipe.is_archived ? "/rezepte/archiv" : "/rezepte"}

@@ -278,10 +278,10 @@ export default function SessionGate({
         <div className="auth-login-content">
           <header className="auth-login-brand">
             <span className="brand-mark" aria-hidden="true">
-              R
+              K
             </span>
-            <h1>Rezeptplaner</h1>
-            <p>Gutes Essen, gut geplant</p>
+            <h1>Küchenzentrale</h1>
+            <p>Rezepte, Wochenplan, Einkauf und Vorrat</p>
           </header>
           <CredentialsForm label="Anmelden" submit={signIn} login />
         </div>
