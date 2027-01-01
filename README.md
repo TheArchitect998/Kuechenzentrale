@@ -1,26 +1,38 @@
 # Rezeptplaner
 
-Selbst gehosteter Rezept- und Wochenplaner. Das Projekt ist auf Docker unter
-`linux/amd64` und `linux/arm64` ausgelegt und für ein privates Netzwerk gedacht.
-Optional schützt ein Login getrennte Haushalte; für Zugriff von außerhalb ist
-derzeit ein VPN vorgesehen, keine direkte Internetfreigabe.
+Rezeptplaner ist eine selbst gehostete Webanwendung zum Verwalten von Rezepten,
+Planen von Mahlzeiten und Erstellen von Einkaufslisten. Rezepte können auch aus
+PDF-Dateien importiert werden; die Texterkennung läuft lokal.
+
+Das Projekt ist für Docker auf `linux/amd64` und `linux/arm64` sowie für ein
+privates Netzwerk gedacht. Optional schützt ein Login getrennte Haushalte.
+Für Zugriff von außerhalb ist ein VPN vorgesehen, keine direkte
+Internetfreigabe.
 
 ## Mit Docker Compose starten
 
-Voraussetzung: Docker Engine oder Docker Desktop mit Docker Compose v2.
-Vor jedem Deployment oder Update zuerst ein erfolgreiches Datenbank-Backup
-erstellen, bevor der neue Container gebaut und gestartet wird; Migrationen
-laufen beim Start.
-Siehe [Backup-Anleitung](docs/installation.md#backup).
+Voraussetzungen: Git und Docker Engine oder Docker Desktop mit Docker Compose
+v2. Ein fertiges Image wird nicht bereitgestellt; Compose baut es lokal aus
+dem Quellcode:
 
 ```sh
+git clone https://github.com/TheArchitect998/Rezeptplaner.git
+cd Rezeptplaner
 docker compose up --build -d
 ```
 
-Danach ist die Anwendung unter <http://localhost:8180> erreichbar. Der Host-
-Port 8180 ist der Standard; der Container verwendet intern weiterhin Port 8080. Für einen anderen Host-Port eine `.env`-Datei auf Basis von `.env.example`
-anlegen und `APP_PORT` setzen. Das benannte Volume `recipe_data` ist für
-persistente Anwendungsdaten vorgesehen.
+Danach ist die Anwendung unter <http://localhost:8180> erreichbar. Der
+Host-Port ist standardmäßig 8180, der Container-Port 8080. Für einen anderen
+Host-Port eine `.env`-Datei auf Basis von [.env.example](.env.example) anlegen
+und `APP_PORT` setzen. Das benannte Volume `recipe_data` enthält die
+persistente Datenbank.
+
+**Die Anmeldung ist standardmäßig deaktiviert.** Wer den Dienst erreichen kann,
+hat damit Zugriff auf den Standardhaushalt. Zur Aktivierung siehe
+[Optionale Anmeldung und Haushalte](docs/installation.md#optionale-anmeldung-und-haushalte).
+Vor Updates bestehender Installationen ein erfolgreiches
+[Datenbank-Backup](docs/installation.md#backup) erstellen; Migrationen laufen
+beim Start automatisch.
 
 Rezepte können unter **Rezepte → PDF importieren** aus Text-PDFs oder
 gescannten Bild-PDFs eingelesen werden. Die OCR-Verarbeitung läuft lokal im
@@ -81,6 +93,8 @@ Docker Buildx baut beide Plattformen mit `docker buildx build --platform
 linux/amd64,linux/arm64 -f docker/Dockerfile .`. In CI werden beide Plattformen
 bei jedem Push und Pull Request gebaut.
 
+## Weitere Funktionen
+
 Rezepte lassen sich suchen, ansehen, anlegen, bearbeiten und archivieren.
 Archivierte Rezepte können wiederhergestellt werden; bestehende Planeinträge
 bleiben erhalten und werden als archiviert gekennzeichnet. Der Wochenplan
@@ -125,3 +139,10 @@ JSON exportiert und einer gewählten Woche als manuelle Positionen hinzugefügt
 werden. Der Import erhält Mengen, Kategorien und Abhakstatus, aber keine
 Verknüpfung zum ursprünglichen Wochenplan. Wiederholter Import erzeugt
 weitere Positionen. Rezepte lassen sich über ihre Detailansicht drucken.
+
+## Sicherheit und Lizenz
+
+Sicherheitslücken bitte vertraulich gemäß [SECURITY.md](SECURITY.md) melden,
+nicht über ein öffentliches Issue. Der Projektcode steht unter der
+[MIT-Lizenz](LICENSE); Hinweise zu direkten Abhängigkeiten stehen in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
