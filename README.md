@@ -1,5 +1,7 @@
 # Küchenzentrale
 
+<img src="docs/screenshots/startseite-desktop.png" alt="Startseite der Küchenzentrale mit Tagesplan, Einkauf und Vorrat" width="720">
+
 Rezepte, Wochenplan, Einkauf und Vorrat
 
 Küchenzentrale ist eine selbst gehostete Webanwendung zum Verwalten von
@@ -68,6 +70,28 @@ Status prüfen:
 docker compose ps
 docker compose logs -f app
 ```
+
+## Screenshots
+
+### Rezepte
+
+<img src="docs/screenshots/rezepte-desktop.png" alt="Rezeptübersicht mit Suche, Filtern und Bewertungen" width="720">
+
+### Wochenplan
+
+<img src="docs/screenshots/wochenplan-desktop.png" alt="Wochenplan mit geplanten Mahlzeiten und Zutaten" width="720">
+
+### Einkauf
+
+<img src="docs/screenshots/einkauf-desktop.png" alt="Wocheneinkauf mit Tagesauswahl und Einkaufsliste" width="720">
+
+### Vorrat
+
+<img src="docs/screenshots/vorrat-desktop.png" alt="Vorratsübersicht mit vorhandenen und fast leeren Zutaten" width="720">
+
+### Mobil
+
+<img src="docs/screenshots/startseite-mobil.png" alt="Mobile Startseite mit Tagesplan, Einkauf und fast leeren Vorräten" width="180"> <img src="docs/screenshots/einkauf-mobil.png" alt="Mobiler Wocheneinkauf mit Tagesauswahl und Einkaufsliste" width="180">
 
 ## Entwicklung und Tests
 
